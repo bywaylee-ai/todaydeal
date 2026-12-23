@@ -101,6 +101,20 @@ class TD_Users {
 		);
 	}
 
+	/** 거래글에 붙는 판매자 요약. 누구에게나 보이는 값만 담는다. 회원이 없으면 null. */
+	public static function owner_summary( $user_id ) {
+		$user = get_userdata( $user_id );
+		if ( ! $user ) {
+			return null;
+		}
+		return array(
+			'user_id'        => $user->ID,
+			'nickname'       => $user->display_name,
+			'rating_average' => self::rating_average( $user_id ),
+			'review_count'   => (int) get_user_meta( $user_id, self::META_RATING_COUNT, true ),
+		);
+	}
+
 	/**
 	 * WP-USER-003/009: full self profile, including the stable app-facing user id.
 	 */

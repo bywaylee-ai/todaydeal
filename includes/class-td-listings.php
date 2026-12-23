@@ -803,6 +803,7 @@ class TD_Listings {
 			$page  = array_slice( $items, $cursor, $limit );
 			$more  = ( $cursor + $limit ) < count( $items );
 			$responses = array();
+			_prime_post_caches( array_column( $page, 'id' ) );
 			foreach ( $page as $item ) {
 				$r                 = self::to_response( $item['id'], $viewer_user_id );
 				$r['distance_km']  = round( $item['distance_km'], 2 );
@@ -812,6 +813,8 @@ class TD_Listings {
 			return array( $responses, $next_cursor, $meta );
 		}
 
+		// ID만 조회했으므로 본문·메타·분류를 한 번에 읽어 둔다(글마다 쿼리하지 않도록).
+		_prime_post_caches( $ids );
 		$responses = array_map( fn( $id ) => self::to_response( $id, $viewer_user_id ), $ids );
 		$more      = count( $ids ) === $limit;
 		$next_cursor = $more ? base64_encode( (string) ( $cursor + $limit ) ) : null;
@@ -860,6 +863,7 @@ class TD_Listings {
 		}
 
 		$query = new WP_Query( $args );
+		_prime_post_caches( $query->posts );
 		$items = array_map( fn( $id ) => self::to_response( $id, $user_id ), $query->posts );
 
 		return array( $items, null, array() );

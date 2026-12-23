@@ -122,7 +122,8 @@ class TD_Taxonomy_Adapter {
 		if ( ! self::is_available() ) {
 			return array();
 		}
-		$terms = wp_get_object_terms( $post_id, self::TAXONOMY );
-		return is_wp_error( $terms ) ? array() : $terms;
+		// 캐시를 쓰는 함수로 읽는다: 목록에서 미리 읽어 둔 분류를 글마다 다시 쿼리하지 않는다.
+		$terms = get_the_terms( $post_id, self::TAXONOMY );
+		return is_array( $terms ) ? $terms : array();
 	}
 }

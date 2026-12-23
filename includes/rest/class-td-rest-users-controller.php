@@ -80,7 +80,7 @@ class TD_REST_Users_Controller {
 
 	public function get_my_listings( WP_REST_Request $request ) {
 		list( $items, $next_cursor ) = TD_Listings::query_my_listings( get_current_user_id(), $request->get_query_params() );
-		return TD_Response::list( $items, $next_cursor );
+		return TD_Response::list( TD_Listing_Extras::add_to_list( $items, get_current_user_id() ), $next_cursor );
 	}
 
 	public function get_my_appointments( WP_REST_Request $request ) {

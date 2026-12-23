@@ -57,6 +57,7 @@ require_once TODAYDEAL_PLUGIN_DIR . 'includes/class-td-market-collector.php';
 require_once TODAYDEAL_PLUGIN_DIR . 'includes/class-td-category-migration.php';
 require_once TODAYDEAL_PLUGIN_DIR . 'includes/class-td-favorites.php';
 require_once TODAYDEAL_PLUGIN_DIR . 'includes/class-td-reports.php';
+require_once TODAYDEAL_PLUGIN_DIR . 'includes/class-td-listing-extras.php';
 require_once TODAYDEAL_PLUGIN_DIR . 'includes/class-td-appointments.php';
 require_once TODAYDEAL_PLUGIN_DIR . 'includes/class-td-ratings.php';
 require_once TODAYDEAL_PLUGIN_DIR . 'includes/class-td-chat.php';
