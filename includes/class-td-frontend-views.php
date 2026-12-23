@@ -37,9 +37,14 @@ class TD_Frontend_Views {
 		}
 		if ( is_singular( TD_Post_Type::POST_TYPE ) && is_user_logged_in() ) {
 			wp_enqueue_script( 'todaydeal-chat', plugins_url( 'assets/js/chat.js', TODAYDEAL_PLUGIN_FILE ), array(), TODAYDEAL_VERSION, true );
+			// 딜 종료 설문 레이어·사유 선택 시트 (v0.11.0). chat.js 가 window.tdDealSurvey 로 부른다.
+			wp_enqueue_script( 'todaydeal-deal-survey', plugins_url( 'assets/js/deal-survey.js', TODAYDEAL_PLUGIN_FILE ), array( 'todaydeal-chat' ), TODAYDEAL_VERSION, true );
 			wp_localize_script( 'todaydeal-chat', 'tdChat', array(
-				'root'  => esc_url_raw( rest_url( 'todaydeal/v1/' ) ),
-				'nonce' => wp_create_nonce( 'wp_rest' ),
+				'root'     => esc_url_raw( rest_url( 'todaydeal/v1/' ) ),
+				'nonce'    => wp_create_nonce( 'wp_rest' ),
+				'flags'    => plugins_url( 'assets/flags/', TODAYDEAL_PLUGIN_FILE ),
+				// 거래 상대의 프로필 ID를 누르면 열 개인샵 주소 접두 (/tdshop/).
+				'shopBase' => TD_Shop::url_base(),
 			) );
 		}
 	}
@@ -58,7 +63,9 @@ class TD_Frontend_Views {
 		parse_str( (string) wp_parse_url( $redirect, PHP_URL_QUERY ), $query );
 		$listing_id = absint( $query[ self::DEAL_PARAM ] ?? 0 );
 		if ( $listing_id && TD_Post_Type::POST_TYPE === get_post_type( $listing_id ) ) {
-			setcookie( self::DEAL_COOKIE, (string) $listing_id, time() + DAY_IN_SECONDS, SITECOOKIEPATH, COOKIE_DOMAIN, is_ssl(), true );
+			// v0.5.0: 언어별 주소(/vi/ 등)에서 왔으면 로그인 후에도 같은 언어 주소로 돌려보낸다 ("214:vi").
+			$lang = TD_Lang_URL::lang_of_url( $redirect );
+			setcookie( self::DEAL_COOKIE, $listing_id . ( TD_Lang_URL::BASE !== $lang ? ':' . $lang : '' ), time() + DAY_IN_SECONDS, SITECOOKIEPATH, COOKIE_DOMAIN, is_ssl(), true );
 		}
 	}
 
@@ -67,12 +74,14 @@ class TD_Frontend_Views {
 		if ( ! $user instanceof WP_User || empty( $_COOKIE[ self::DEAL_COOKIE ] ) ) {
 			return $redirect_to;
 		}
-		$listing_id = absint( $_COOKIE[ self::DEAL_COOKIE ] );
+		$parts      = explode( ':', sanitize_text_field( wp_unslash( $_COOKIE[ self::DEAL_COOKIE ] ) ) );
+		$listing_id = absint( $parts[0] );
+		$lang       = in_array( $parts[1] ?? '', TD_Lang_URL::prefixed(), true ) ? $parts[1] : TD_Lang_URL::BASE;
 		setcookie( self::DEAL_COOKIE, '', time() - HOUR_IN_SECONDS, SITECOOKIEPATH, COOKIE_DOMAIN, is_ssl(), true );
 		if ( TD_Post_Type::POST_TYPE !== get_post_type( $listing_id ) ) {
 			return $redirect_to;
 		}
-		return add_query_arg( self::DEAL_PARAM, $listing_id, get_permalink( $listing_id ) );
+		return add_query_arg( self::DEAL_PARAM, $listing_id, TD_Lang_URL::localize_url( get_permalink( $listing_id ), $lang ) );
 	}
 
 	public static function restrict_visibility( $query ) {
@@ -133,6 +142,14 @@ class TD_Frontend_Views {
 				'compare' => 'IN',
 			);
 		}
+		if ( ! empty( $filters['safe'] ) ) {
+			// 안전거래만: 거래 장소가 거점인 글.
+			$vars['meta_query'][] = array(
+				'key'     => TD_Post_Type::META_PLACE_NAME,
+				'value'   => TD_Listings::safe_place_names(),
+				'compare' => 'IN',
+			);
+		}
 		if ( '' !== $filters['q'] ) {
 			$vars['s'] = $filters['q'];
 		}
@@ -140,10 +157,18 @@ class TD_Frontend_Views {
 		if ( $filters['category'] && TD_Taxonomy_Adapter::is_available() ) {
 			$vars['tax_query'] = array( array( 'taxonomy' => TD_Taxonomy_Adapter::TAXONOMY, 'field' => 'term_id', 'terms' => $filters['category'] ) );
 		}
-		if ( $filters['sort'] ) {
+		if ( 'fav' === $filters['sort'] ) {
+			// 즐겨찾기 많은 순: TD_Favorites::sort_clauses()가 LEFT JOIN으로 개수를 붙인다.
+			$vars['td_fav_sort'] = true;
+		} elseif ( $filters['sort'] ) {
 			$vars['meta_key'] = TD_Post_Type::META_PRICE_MIN;
 			$vars['orderby']  = 'meta_value_num';
 			$vars['order']    = 'price_asc' === $filters['sort'] ? 'ASC' : 'DESC';
+		}
+		// 내가 차단한 회원의 글은 목록에서 뺀다(v0.17.0).
+		$blocked = TD_Reports::exclude_clause();
+		if ( $blocked ) {
+			$vars['meta_query'][] = $blocked;
 		}
 		return $vars;
 	}
@@ -190,15 +215,19 @@ class TD_Frontend_Views {
 	 */
 	public static function archive_filters() {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only filters.
-		$city = sanitize_key( $_GET['city'] ?? '' );
+		// URL에 city가 없으면 첫 방문 때 자동 설정된(또는 마지막으로 고른) 지역 쿠키를 쓴다.
+		// "all"은 전체 지역이라 PLACE_PRESETS에 없어 빈 값이 된다.
+		$city = sanitize_key( isset( $_GET['city'] ) ? wp_unslash( $_GET['city'] ) : ( $_COOKIE[ TD_Region::COOKIE ] ?? '' ) );
 		$sort = sanitize_key( $_GET['sort'] ?? '' );
 		$type = sanitize_key( $_GET['type'] ?? '' );
 		$filters = array(
 			'q'    => sanitize_text_field( wp_unslash( $_GET['q'] ?? '' ) ),
 			'category' => absint( $_GET['category'] ?? 0 ),
 			'city' => isset( TD_Listings::PLACE_PRESETS[ $city ] ) ? $city : '',
-			'sort' => in_array( $sort, array( 'price_asc', 'price_desc' ), true ) ? $sort : '',
+			'sort' => in_array( $sort, array( 'price_asc', 'price_desc', 'fav' ), true ) ? $sort : '',
 			'type' => in_array( $type, TD_Listings::TYPES, true ) ? $type : '',
+			// 안전거래(거점 거래)만 보기 스위치. 꺼지면 0이라 URL에 남지 않는다.
+			'safe' => empty( $_GET['safe'] ) ? 0 : 1,
 			// 1행당 열 수. 기본값(DEFAULT_COLUMNS)은 URL에 남기지 않도록 0으로 둔다.
 			'cols' => in_array( absint( $_GET['cols'] ?? 0 ), self::COLUMN_CHOICES, true ) && self::DEFAULT_COLUMNS !== absint( $_GET['cols'] ) ? absint( $_GET['cols'] ) : 0,
 		);
@@ -248,6 +277,19 @@ class TD_Frontend_Views {
 		return trim( implode( ' · ', array_filter( array( $listing['location']['city'], $listing['location']['place_name'] ) ) ) );
 	}
 
+	/** 방패+체크 라인 아이콘(lucide shield-check, 1.5px). */
+	public static function safe_icon( $size = 14 ) {
+		return sprintf(
+			'<svg class="td-safe-ico" width="%1$d" height="%1$d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>',
+			(int) $size
+		);
+	}
+
+	/** 카드용 안전거래 배지(티커). */
+	public static function safe_tag_html() {
+		return '<span class="td-tag is-safe">' . self::safe_icon( 12 ) . '안전거래</span>';
+	}
+
 	/** Status flag for non-open listings (예약중/거래완료/기간만료), else ''. */
 	public static function status_flag( array $listing ) {
 		return 'open' === $listing['status'] ? '' : $listing['status_label'];
@@ -259,9 +301,21 @@ class TD_Frontend_Views {
 			return array();
 		}
 		$terms = get_terms( array( 'taxonomy' => TD_Taxonomy_Adapter::TAXONOMY, 'hide_empty' => false, 'parent' => 0 ) );
-		return is_wp_error( $terms ) ? array() : array_values( array_filter( $terms, function ( $t ) {
+		if ( is_wp_error( $terms ) ) {
+			return array();
+		}
+		$terms = array_values( array_filter( $terms, function ( $t ) {
 			return 'uncategorized' !== $t->slug;
 		} ) );
+		// 정해진 순서(term meta 'order')대로. 순서가 없는 카테고리는 맨 뒤, 이름순.
+		usort( $terms, function ( $a, $b ) {
+			$oa = get_term_meta( $a->term_id, 'order', true );
+			$ob = get_term_meta( $b->term_id, 'order', true );
+			$oa = '' === $oa ? PHP_INT_MAX : (int) $oa;
+			$ob = '' === $ob ? PHP_INT_MAX : (int) $ob;
+			return $oa === $ob ? strcasecmp( $a->name, $b->name ) : $oa <=> $ob;
+		} );
+		return $terms;
 	}
 
 	/** URL of the page holding [todaydeal_listing_form], or ''. */
@@ -274,7 +328,8 @@ class TD_Frontend_Views {
 	 * One listing card. `$layout` = 'row' (archive list) or 'grid' (similar listings).
 	 */
 	public static function render_card( $post_id, $layout = 'row' ) {
-		$listing = TD_Listings::to_response( $post_id );
+		$listing = TD_Content_I18n::localize( TD_Listings::to_response( $post_id ) );
+		$nt      = TD_Content_I18n::nt( $listing ); // 번역된 거래글 값은 화면 번역 제외.
 		$thumb   = $listing['media_ids'][0] ?? null;
 		$img     = $thumb ? wp_get_attachment_image_url( $thumb, 'medium' ) : '';
 		$flag    = self::status_flag( $listing );
@@ -287,7 +342,7 @@ class TD_Frontend_Views {
 		);
 		$tags = '';
 		if ( $listing['condition'] ) {
-			$tags .= '<span class="td-tag">' . esc_html( $listing['condition'] ) . '</span>';
+			$tags .= '<span class="td-tag' . $nt . '">' . esc_html( $listing['condition'] ) . '</span>';
 		}
 		if ( $cats ) {
 			$tags .= '<span class="td-tag">' . esc_html( end( $cats ) ) . '</span>';
@@ -295,37 +350,45 @@ class TD_Frontend_Views {
 		if ( 'buy' === $listing['listing_type'] ) {
 			$tags = '<span class="td-tag">' . esc_html( $listing['type_label'] ) . '</span>' . $tags;
 		}
+		if ( ! empty( $listing['safe_trade'] ) ) {
+			$tags = self::safe_tag_html() . $tags;
+		}
 		$link = get_permalink( $post_id );
+		// 카드 링크(<a>) 안에 버튼을 넣을 수 없으므로 하트는 링크 밖 형제로 두고 겹쳐 놓는다.
+		$fav = TD_Favorites::button_html( TD_Favorites::LISTING, $post_id, 'td-fav-card' );
 
 		if ( 'grid' === $layout ) {
 			printf(
-				'<a class="td-gcard" href="%s">%s<div class="td-gbody"><h3 class="td-item-title">%s</h3><span class="td-price">%s</span><span class="td-item-meta">%s</span></div></a>',
+				'<div class="td-cardwrap"><a class="td-gcard" href="%s">%s<div class="td-gbody"><h3 class="td-item-title' . $nt . '">%s</h3>%s<span class="td-price">%s</span><span class="td-item-meta' . $nt . '">%s</span></div></a>%s</div>',
 				esc_url( $link ),
 				$thumb_html, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts above.
 				esc_html( $listing['title'] ),
+				! empty( $listing['safe_trade'] ) ? '<div class="td-item-tags">' . self::safe_tag_html() . '</div>' : '', // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup.
 				self::price_html( $listing ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-				esc_html( $listing['location']['city'] )
+				esc_html( $listing['location']['city'] ),
+				$fav // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- button_html() escapes.
 			);
 			return;
 		}
 
 		if ( 'card' === $layout ) {
 			printf(
-				'<a class="td-gcard" href="%s">%s<div class="td-gbody"><h2 class="td-item-title">%s</h2><div class="td-item-tags">%s</div><span class="td-price">%s</span><div class="td-item-meta"><span>%s</span><span>%s</span></div></div></a>',
+				'<div class="td-cardwrap"><a class="td-gcard" href="%s">%s<div class="td-gbody"><h2 class="td-item-title' . $nt . '">%s</h2><div class="td-item-tags">%s</div><span class="td-price">%s</span><div class="td-item-meta"><span class="' . ltrim( $nt ) . '">%s</span><span>%s</span></div></div></a>%s</div>',
 				esc_url( $link ),
 				$thumb_html, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				esc_html( $listing['title'] ),
 				$tags, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				self::price_html( $listing ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				esc_html( self::location_text( $listing ) ),
-				self::time_ago( $listing['created_at'] ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				self::time_ago( $listing['created_at'] ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				$fav // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			);
 			return;
 		}
 
 		$owner = TD_Users::public_profile( $listing['owner_user_id'] );
 		printf(
-			'<a class="td-item" href="%s">%s<div class="td-item-body"><p class="td-item-title">%s</p><div class="td-item-tags">%s</div><span class="td-price">%s</span><div class="td-item-meta"><span>%s</span><span>%s</span><span>%s</span></div></div></a>',
+			'<div class="td-cardwrap td-cardwrap-row"><a class="td-item" href="%s">%s<div class="td-item-body"><p class="td-item-title' . $nt . '">%s</p><div class="td-item-tags">%s</div><span class="td-price">%s</span><div class="td-item-meta"><span class="' . ltrim( $nt ) . '">%s</span><span>%s</span><span class="notranslate">%s</span></div></div></a>%s</div>',
 			esc_url( $link ),
 			$thumb_html, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			esc_html( $listing['title'] ),
@@ -333,7 +396,8 @@ class TD_Frontend_Views {
 			self::price_html( $listing ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			esc_html( self::location_text( $listing ) ),
 			self::time_ago( $listing['created_at'] ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			esc_html( is_wp_error( $owner ) ? '' : $owner['nickname'] )
+			esc_html( is_wp_error( $owner ) ? '' : $owner['nickname'] ),
+			$fav // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- button_html() escapes.
 		);
 	}
 

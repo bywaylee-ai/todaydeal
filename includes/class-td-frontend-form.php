@@ -19,111 +19,275 @@ class TD_Frontend_Form {
 
 	public static function render() {
 		if ( ! is_user_logged_in() ) {
-			return '<p>' . esc_html__( '거래글을 등록하려면 로그인이 필요합니다.', 'todaydeal' ) . '</p>';
+			return '<p>' . esc_html__( '거래글을 등록하려면 로그인이 필요합니다.', 'todaydeal' ) . '</p>'
+				. '<p><a class="td-login-link" href="' . esc_url( wp_login_url( get_permalink() ) ) . '" style="display:inline-flex;align-items:center;height:48px;padding:0 20px;border-radius:8px;background:#d7263d;color:#fff;font-size:15px;font-weight:600;text-decoration:none">로그인 · Đăng nhập</a></p>';
 		}
-		if ( ! current_user_can( 'todaydeal_create_listings' ) ) {
+		// 수정 모드(v0.16.0): ?edit={거래글 ID}. 주인(또는 전체 관리 권한)만 열 수 있고, 저장은 기존 PATCH API를 쓴다.
+		$edit    = null;
+		$edit_id = isset( $_GET['edit'] ) ? absint( $_GET['edit'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- 읽기 전용 화면.
+		if ( $edit_id ) {
+			$edit = self::edit_data( $edit_id );
+			if ( is_string( $edit ) ) {
+				return '<p>' . esc_html( $edit ) . '</p>';
+			}
+		} elseif ( ! current_user_can( 'todaydeal_create_listings' ) ) {
 			return '<p>' . esc_html__( '거래글 등록 권한이 없습니다.', 'todaydeal' ) . '</p>';
 		}
 
 		ob_start();
 		self::render_styles();
-		self::render_markup();
-		self::render_script();
-		return ob_get_clean();
+		self::render_markup( $edit );
+		$html = ob_get_clean();
+
+		// 스크립트는 본문이 아니라 푸터에서 내보낸다. 본문 안에 두면 콘텐츠 필터(wptexturize)가
+		// `i < n` 같은 부등호를 태그로 잘못 읽어 뒤따르는 `&&`를 엔티티로 바꿔 폼 전체가 멈춘다.
+		if ( ! has_action( 'wp_footer', array( __CLASS__, 'render_script' ) ) ) {
+			add_action( 'wp_footer', array( __CLASS__, 'render_script' ), 20 );
+		}
+		return $html;
+	}
+
+	/** 수정 화면 URL. 등록 폼 페이지가 없으면 ''. */
+	public static function edit_url( $post_id ) {
+		$base = TD_Frontend_Views::register_url();
+		return $base ? add_query_arg( 'edit', (int) $post_id, $base ) : '';
+	}
+
+	/**
+	 * 수정 모드에 채울 값. 볼 수 없는 글이면 안내 문구(string)를 돌려준다.
+	 *
+	 * @return array|string
+	 */
+	private static function edit_data( $post_id ) {
+		$post   = get_post( $post_id );
+		$status = $post ? (string) get_post_meta( $post_id, TD_Post_Type::META_STATUS, true ) : '';
+		if ( ! $post || TD_Post_Type::POST_TYPE !== $post->post_type || 'trash' === $post->post_status || 'deleted' === $status ) {
+			return '거래글을 찾을 수 없어요. 이미 삭제된 글일 수 있어요.';
+		}
+		$uid = get_current_user_id();
+		if ( TD_Listings::owner_id( $post_id ) !== $uid && ! current_user_can( 'todaydeal_manage_all_listings' ) ) {
+			return '내가 올린 글만 수정할 수 있어요.';
+		}
+		$data          = TD_Listings::to_response( $post_id, $uid );
+		$data['title'] = $post->post_title; // 필터를 거치지 않은 원문
+		$data['media'] = array();
+		foreach ( (array) $data['media_ids'] as $mid ) {
+			$url = wp_get_attachment_image_url( $mid, 'medium' ) ?: wp_get_attachment_url( $mid );
+			if ( $url ) {
+				$data['media'][] = array( 'id' => (int) $mid, 'url' => $url );
+			}
+		}
+		$data['transitions']      = TD_Listings::MANUAL_TRANSITIONS[ $status ] ?? array();
+		$data['view_url']         = get_permalink( $post_id );
+		$data['after_delete_url'] = function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'myaccount' ) : home_url( '/' );
+		return $data;
 	}
 
 	private static function render_styles() {
 		?>
 		<style>
-			.td-form .td-row{margin-bottom:14px}
-			.td-form label{display:block;font-weight:600;margin-bottom:4px}
-			.td-form input[type=text],.td-form input[type=number],.td-form input[type=datetime-local],.td-form textarea,.td-form select{width:100%;max-width:480px;padding:6px}
-			.td-form .td-hidden{display:none}
-			.td-form .td-cat-fields{border-left:3px solid #ddd;padding-left:12px;margin:8px 0}
-			.td-form button{padding:8px 18px}
-			.td-form .td-msg{margin-top:12px;padding:10px;border-radius:4px}
-			.td-form .td-msg.error{background:#fdecea;color:#611a15}
-			.td-form .td-msg.success{background:#e6f4ea;color:#1e4620}
-			.td-form fieldset{border:0;padding:0;margin:0}
-			.td-form legend{font-weight:600;margin-bottom:4px;padding:0}
-			.td-form :focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
-			.td-form input,.td-form select,.td-form textarea{border:1px solid #8c929b;border-radius:4px}
-			.td-form .td-help{display:block;color:#5b616b;font-size:.9em;font-weight:400}
-
-			/* 멀티 상품 등록 */
-			.td-form .td-multi-item{border:1px solid #e5e7eb;border-radius:10px;padding:14px;margin-bottom:12px;background:#fff}
-			.td-form .td-multi-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-			.td-form .td-multi-order{flex:0 0 26px;height:26px;border-radius:8px;background:#0f766e;color:#fff;font-weight:600;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+			/* 디자인 시스템 1.0 · 3단계 등록(사진 → 상품 정보 → 가격·거래). 폭 600px, 아래에 붙는 단계 버튼 줄. */
+			.td-sell{--s-ink:#111111;--s-muted:#6b6b6b;--s-line:#eaeaea;--s-surface:#f7f7f8;--s-primary:#d7263d;--s-primary-strong:#a3192c;max-width:600px;margin:0 auto;padding:24px 0 0;color:var(--s-ink);font-size:15px;line-height:22px}
+			.td-sell .td-hidden,.td-sell [hidden]{display:none!important}
+			.td-sell .td-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+			.td-sell-title{margin:0 0 16px;font-size:22px;line-height:28px;font-weight:700;letter-spacing:-.01em}
+			.td-sell .td-vi{font-weight:400;color:var(--s-muted);font-size:.87em}
+			.td-steps{display:flex;align-items:center;gap:8px;list-style:none;margin:0 0 24px;padding:0}
+			.td-step{display:flex;align-items:center;gap:8px;flex:0 0 auto;font-size:13px;line-height:18px;font-weight:600;color:var(--s-muted)}
+			.td-step+.td-step::before{content:"";width:24px;height:1px;background:var(--s-line)}
+			.td-step-n{flex:0 0 24px;width:24px;height:24px;border-radius:50%;border:1px solid var(--s-line);display:inline-flex;align-items:center;justify-content:center;font-size:12px;background:#fff}
+			.td-step.is-on{color:var(--s-ink)}
+			.td-step.is-on .td-step-n,.td-step.is-done .td-step-n{background:var(--s-ink);border-color:var(--s-ink);color:#fff}
+			.td-step .td-vi{display:none}
+			.td-pane-title{margin:0 0 20px;font-size:17px;line-height:24px;font-weight:700}
+			.td-pane-title:focus{outline:0}
+			.td-form .td-row{margin:0 0 20px}
+			.td-form label,.td-form legend{display:block;font-size:13px;line-height:18px;font-weight:600;margin:0 0 6px;padding:0}
+			.td-form fieldset{border:0;padding:0;min-width:0}
+			.td-form .td-help{display:block;margin-top:2px;color:var(--s-muted);font-size:13px;font-weight:400}
+			.td-form input[type=text],.td-form input[type=number],.td-form input[type=date],.td-form input[type=datetime-local],.td-form textarea,.td-form select{box-sizing:border-box;width:100%;max-width:none!important;height:48px;padding:0 12px;border:1px solid var(--s-line);border-radius:8px;background:#fff;color:var(--s-ink);font:inherit;font-size:15px}
+			.td-form textarea{height:auto;min-height:120px;padding:12px;line-height:22px;resize:vertical}
+			.td-form input:focus,.td-form textarea:focus,.td-form select:focus{border-color:var(--s-ink);outline:0}
+			.td-form :focus-visible{outline:2px solid var(--s-ink);outline-offset:2px}
+			.td-form .is-error{border-color:#a61b1b!important}
+			.td-form .td-short{max-width:160px!important}
+			.td-form .req{color:#a61b1b;font-weight:600}
+			.td-opts{display:flex;flex-wrap:wrap;gap:8px}
+			.td-form .td-opt,.td-form .td-cats-field>label{display:inline-flex!important;align-items:center;gap:6px;min-height:36px;margin:0 8px 8px 0!important;padding:0 14px;border:1px solid var(--s-line);border-radius:999px;font-size:14px;font-weight:400;cursor:pointer;background:#fff}
+			.td-form .td-opt{margin:0!important}
+			.td-form .td-opt input,.td-form .td-cats-field>label input{position:absolute;opacity:0;width:1px;height:1px}
+			.td-form .td-opt:has(input:checked),.td-form .td-cats-field>label:has(input:checked){background:var(--s-ink);border-color:var(--s-ink);color:#fff;font-weight:600}
+			.td-form .td-opt:has(input:checked) .td-vi{color:#fff}
+			.td-form .td-opt:has(input:focus-visible),.td-form .td-cats-field>label:has(input:focus-visible){outline:2px solid var(--s-ink);outline-offset:2px}
+			.td-form .td-cat-fields{border-left:2px solid var(--s-line);padding-left:12px;margin:4px 0 12px}
+			.td-form .td-cat-fields .td-row{margin-bottom:12px}
+			.td-photos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+			.td-form .td-addph,.td-ph{position:relative;aspect-ratio:1;margin:0;border-radius:8px;overflow:hidden;background:var(--s-surface)}
+			.td-form .td-addph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px dashed #8a8a8a;color:var(--s-muted);font-size:13px;font-weight:600;cursor:pointer}
+			.td-form .td-addph:hover{border-color:var(--s-ink);color:var(--s-ink)}
+			.td-form .td-addph.is-full{display:none}
+			.td-form:has(#td-media-input:focus-visible) .td-addph{outline:2px solid var(--s-ink);outline-offset:2px}
+			.td-addph-plus{font-size:24px;line-height:24px;font-weight:400}
+			.td-ph img{width:100%;height:100%;object-fit:cover;display:block}
+			.td-ph-main{position:absolute;left:6px;bottom:6px;padding:2px 6px;border-radius:4px;background:var(--s-ink);color:#fff;font-size:11px;line-height:14px;font-weight:600}
+			.td-form .td-ph-x{position:absolute;top:0;right:0;width:44px;height:44px;padding:0;border:0;background:transparent;cursor:pointer}
+			.td-form .td-ph-x::before{content:"×";position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;background:#111111cc;color:#fff;font-size:16px;line-height:24px;text-align:center}
+			.td-price-row{display:flex;gap:8px}
+			.td-price-input{font-weight:700;text-align:right}
+			.td-expires-presets{display:flex;gap:8px;margin-bottom:8px}
+			.td-form .td-expires-presets button{height:36px;padding:0 14px;border:1px solid var(--s-line);border-radius:999px;background:#fff;font:inherit;font-size:14px;cursor:pointer}
+			.td-form .td-expires-presets button:hover{border-color:var(--s-ink)}
+			.td-tz-label{display:block;margin-top:4px;font-size:13px;color:var(--s-muted)}
+			.td-multi-note{color:var(--s-muted);font-size:13px}
+			/* 수정 모드: 상태 줄과 안내 */
+			.td-edit-status{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:0 0 24px;padding:12px 16px;border-radius:8px;background:var(--s-surface)}
+			.td-edit-status-now{display:flex;flex-direction:column;font-size:13px;line-height:18px;color:var(--s-muted)}
+			.td-edit-status-now strong{font-size:15px;line-height:22px;color:var(--s-ink)}
+			.td-edit-status-acts{display:flex;flex-wrap:wrap;gap:8px}
+			.td-sell .td-sbtn{height:44px;padding:0 14px;border:1px solid var(--s-ink);border-radius:8px;background:#fff;color:var(--s-ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+			.td-sell .td-sbtn:hover{background:var(--s-line)}
+			.td-sell .td-sbtn.is-danger{border-color:transparent;background:transparent;color:#a61b1b;text-decoration:underline}
+			.td-sell .td-sbtn[disabled]{opacity:.5;cursor:default}
+			.td-sell .td-sbtn:focus-visible{outline:2px solid var(--s-ink);outline-offset:2px}
+			.td-edit-status-note{flex:1 0 100%;margin:0;font-size:13px;line-height:18px;color:var(--s-muted)}
+			.td-edit-note{margin:0 0 20px;padding:12px;border-radius:8px;background:var(--s-surface);font-size:14px;line-height:20px}
+			/* 선호 장소: 도시·거점 한 줄, 위도·경도 한 줄 */
+			.td-form .td-place-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+			.td-form .td-place-picker br{display:none}
+			.td-form .td-place-picker>:not(br):not([type=hidden]){margin-top:0!important;display:block!important}
+			.td-form .td-place-picker input[name=place_name],.td-form .td-place-picker input[name=map_url],.td-form .td-place-map,.td-form .td-place-picker .description{grid-column:1/-1}
+			.td-form .td-place-map{max-width:none!important;border:1px solid var(--s-line)!important;border-radius:8px;overflow:hidden}
+			.td-form .td-place-picker .description{margin:0;font-size:13px;line-height:18px;color:var(--s-muted)}
+			/* 멀티 상품 */
+			.td-form .td-multi-item{border:1px solid var(--s-line);border-radius:8px;padding:16px;margin-bottom:12px;background:#fff}
+			.td-form .td-multi-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+			.td-form .td-multi-order{flex:0 0 24px;height:24px;border-radius:50%;background:var(--s-ink);color:#fff;font-weight:600;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
 			.td-form .td-multi-title{font-weight:600}
-			.td-form .td-multi-ctl{margin-left:auto;display:flex;gap:6px}
-			.td-form .td-multi-ctl button{width:34px;height:34px;padding:0;border:1px solid #e5e7eb;border-radius:8px;background:#fff;cursor:pointer;font-size:15px;line-height:1}
-			.td-form .td-multi-ctl button:hover{background:#e6f4f1}
-			.td-form .td-multi-ctl .td-remove:hover{background:#fdecea;color:#c2410c}
-			.td-form .td-multi-item .td-row{margin-bottom:10px}
-			.td-form .td-multi-actions{margin-top:4px}
-			.td-form .td-multi-add{padding:10px 18px;border:1px dashed #0f766e;color:#0f766e;background:#fff;border-radius:8px;cursor:pointer;font-weight:600}
-			.td-form .td-multi-add:hover{background:#e6f4f1}
-			.td-form .req{color:#c2410c;font-weight:600}
-			.td-form .td-item-media-badge{margin-top:4px;font-size:.85em;color:#5b616b}
+			.td-form .td-multi-ctl{margin-left:auto;display:flex;gap:4px}
+			.td-form .td-multi-ctl button{width:44px;height:44px;padding:0;border:1px solid var(--s-line);border-radius:8px;background:#fff;cursor:pointer;font-size:15px;line-height:1}
+			.td-form .td-multi-ctl button:hover{background:var(--s-surface)}
+			.td-form .td-multi-ctl .td-remove:hover{background:#fef1f1;color:#a61b1b}
+			.td-form .td-multi-item .td-row{margin-bottom:12px}
+			.td-form .td-multi-add{width:100%;height:48px;border:1px dashed var(--s-ink);color:var(--s-ink);background:#fff;border-radius:8px;cursor:pointer;font:inherit;font-weight:600}
+			.td-form .td-multi-add:hover{background:var(--s-surface)}
+			.td-form .td-item-media-badge{display:block;margin-top:4px;font-size:13px;color:var(--s-muted)}
+			/* 알림 · 단계 버튼 줄 */
+			.td-form .td-msg{margin:0 0 16px;padding:12px;border-radius:8px;font-size:14px;line-height:20px}
+			.td-form .td-msg.error{background:#fef1f1;color:#a61b1b}
+			.td-form .td-msg.success{background:#e3f3eb;color:#0b7a55}
+			.td-footbar{position:sticky;bottom:0;z-index:20;display:flex;gap:8px;margin:8px -16px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--s-line);background:#ffffffcc;-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4)}
+			.td-sell .td-fbtn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:48px;padding:0 20px;border:1px solid transparent;border-radius:8px;font:inherit;font-size:15px;font-weight:600;text-decoration:none;cursor:pointer}
+			.td-sell .td-fbtn.is-ghost{flex:0 0 auto;background:#fff;border-color:var(--s-ink);color:var(--s-ink)}
+			.td-sell .td-fbtn.is-ghost:hover{background:var(--s-surface)}
+			.td-sell .td-fbtn.is-ink{background:var(--s-ink);color:#fff}
+			.td-sell .td-fbtn.is-ink:hover{background:#333}
+			.td-sell .td-fbtn.is-primary{background:var(--s-primary);color:#fff}
+			.td-sell .td-fbtn.is-primary:hover{background:var(--s-primary-strong)}
+			.td-sell .td-fbtn[disabled]{background:var(--s-surface);border-color:var(--s-line);color:#8a8a8a;cursor:default}
+			.td-sell .td-fbtn .td-vi{color:inherit;opacity:.8}
+			.td-sell .td-fbtn:focus-visible{outline:2px solid var(--s-ink);outline-offset:2px}
+			/* 완료 */
+			.td-done{padding:48px 0 64px;text-align:center}
+			.td-done-check{width:64px;height:64px;margin:0 auto 16px;border-radius:50%;background:#e3f3eb;color:#0b7a55;display:flex;align-items:center;justify-content:center}
+			.td-done-title{margin:0 0 8px;font-size:22px;line-height:28px;font-weight:700}
+			.td-done-title:focus{outline:0}
+			.td-done-sub{margin:0 0 24px;color:var(--s-muted)}
+			.td-done-actions{display:flex;flex-direction:column;gap:8px;max-width:320px;margin:0 auto}
+			.td-done-actions .td-fbtn{flex:0 0 48px}
+			/* 등록 화면에서는 탭바 대신 단계 버튼 줄을 쓴다 */
+			body:has(.td-sell) .td-tabbar,body:has(.td-sell) .wp-block-template-part.is-style-sticky-bottom,body:has(.td-sell) .wp-block-post-title{display:none}
+			@media (max-width:760px){
+				body.td-has-chrome:has(.td-sell){padding-bottom:0}
+				.td-sell{padding-top:16px}
+				.td-photos{grid-template-columns:repeat(3,minmax(0,1fr))}
+				.td-step+.td-step::before{width:12px}
+			}
+			@media (prefers-reduced-motion:no-preference){.td-sell .td-fbtn{transition:background-color .15s}}
 		</style>
 		<?php
 	}
 
-	private static function render_markup() {
+	private static function render_markup( $edit = null ) {
 		$categories = TD_Taxonomy_Adapter::is_available() ? TD_Taxonomy_Adapter::get_categories() : array();
+		$is_buy     = $edit && 'buy' === $edit['listing_type'];
+		$st_labels  = array(
+			'open'      => $edit && 'draft' === $edit['status'] ? array( '올리기', 'Đăng tin' ) : ( $is_buy ? array( '다시 구하기', 'Đăng lại' ) : array( '다시 판매하기', 'Mở bán lại' ) ),
+			'hidden'    => array( '숨기기', 'Ẩn tin' ),
+			'completed' => $is_buy ? array( '구매완료로 바꾸기', 'Đã mua' ) : array( '판매완료로 바꾸기', 'Đã bán' ),
+		);
 		?>
-		<form class="td-form" id="td-listing-form">
-			<fieldset class="td-row">
-				<legend>거래 유형</legend>
-				<label style="display:inline-block"><input type="radio" name="listing_type" value="sell" checked /> 팔아요</label>
-				<label style="display:inline-block;margin-left:16px"><input type="radio" name="listing_type" value="buy" /> 구해요</label>
-			</fieldset>
-
-			<fieldset class="td-row">
-				<legend>상품 등록 방식 · <span class="td-vi" lang="vi">Hình thức đăng sản phẩm</span></legend>
-				<label style="display:inline-block"><input type="radio" name="registration_mode" value="single" checked /> 단일 상품 <span class="td-vi" lang="vi">Sản phẩm đơn</span></label>
-				<label style="display:inline-block;margin-left:16px"><input type="radio" name="registration_mode" value="multi" /> 멀티 상품 <span class="td-vi" lang="vi">Nhiều sản phẩm</span></label>
-			</fieldset>
-
-			<div class="td-row"><label for="td-f-title">제목 (필수)</label><input type="text" id="td-f-title" name="title" required /></div>
-			<div class="td-row"><label for="td-f-product">상품 고유명</label><input type="text" id="td-f-product" name="product_name" placeholder="예: iPhone 15 Pro 256GB" /></div>
-			<div class="td-row"><label for="td-f-desc">설명</label><textarea id="td-f-desc" name="description" rows="4"></textarea></div>
-
-			<div class="td-row td-single-prod">
-				<label for="td-f-price">가격 (필수) <span class="td-only-buy td-hidden">— 최소 ~ 최대</span><span class="td-help" id="td-f-price-help">최대 2,000,000,000</span></label>
-				<input type="text" inputmode="numeric" class="td-price-input" maxlength="13" id="td-f-price" name="price_min" aria-describedby="td-f-price-help" required />
-				<input type="text" inputmode="numeric" class="td-price-input td-only-buy td-hidden" maxlength="13" name="price_max" placeholder="최대 가격" aria-label="최대 가격" />
+		<div class="td-page td-sell">
+		<form class="td-form" id="td-listing-form" novalidate<?php echo $edit ? ' data-edit="' . esc_attr( wp_json_encode( $edit ) ) . '"' : ''; ?>>
+			<?php if ( $edit ) : ?>
+			<h1 class="td-sell-title">글 수정하기 <span class="td-vi" lang="vi">Sửa tin</span></h1>
+			<div class="td-edit-status" id="td-edit-status">
+				<div class="td-edit-status-now"><span>지금 상태 <span class="td-vi" lang="vi">Trạng thái</span></span><strong><?php echo esc_html( $edit['status_label'] ); ?></strong></div>
+				<div class="td-edit-status-acts">
+					<?php foreach ( $edit['transitions'] as $to ) : ?>
+						<?php if ( isset( $st_labels[ $to ] ) ) : ?>
+							<button type="button" class="td-sbtn" data-status="<?php echo esc_attr( $to ); ?>"<?php echo 'completed' === $to ? ' data-confirm="거래완료로 바꾸면 잡혀 있는 약속이 모두 취소돼요. 바꿀까요?"' : ''; ?>><?php echo esc_html( $st_labels[ $to ][0] ); ?> <span class="td-vi" lang="vi"><?php echo esc_html( $st_labels[ $to ][1] ); ?></span></button>
+						<?php endif; ?>
+					<?php endforeach; ?>
+					<button type="button" class="td-sbtn is-danger" data-status="deleted" data-confirm="이 글을 삭제할까요? 삭제한 글은 되돌릴 수 없어요.">삭제하기 <span class="td-vi" lang="vi">Xóa tin</span></button>
+				</div>
+				<?php if ( 'reserved' === $edit['status'] ) : ?>
+					<p class="td-edit-status-note">예약중인 글은 채팅에서 약속을 완료하거나 취소하면 상태가 바뀌어요. <span class="td-vi" lang="vi">Trạng thái sẽ đổi khi cuộc hẹn hoàn tất hoặc bị hủy.</span></p>
+				<?php endif; ?>
 			</div>
-			<div class="td-row">
-				<label for="td-f-currency">통화</label>
-				<select id="td-f-currency" name="currency" style="max-width:120px">
-					<option value="VND" selected>VND</option>
-					<option value="USD">USD</option>
-					<option value="KRW">KRW</option>
-				</select>
-			</div>
+			<?php else : ?>
+			<h1 class="td-sell-title">판매하기 <span class="td-vi" lang="vi">Đăng tin</span></h1>
+			<?php endif; ?>
+			<ol class="td-steps" id="td-steps" aria-label="등록 단계">
+				<li class="td-step is-on" data-step="1" aria-current="step"><span class="td-step-n" aria-hidden="true">1</span><span class="td-step-t">사진 <span class="td-vi" lang="vi">Ảnh</span></span></li>
+				<li class="td-step" data-step="2"><span class="td-step-n" aria-hidden="true">2</span><span class="td-step-t">상품 정보 <span class="td-vi" lang="vi">Thông tin</span></span></li>
+				<li class="td-step" data-step="3"><span class="td-step-n" aria-hidden="true">3</span><span class="td-step-t">가격·거래 <span class="td-vi" lang="vi">Giá</span></span></li>
+			</ol>
 
-			<div class="td-row td-single-prod"><label for="td-f-cond">물품 상태</label><input type="text" id="td-f-cond" name="condition" /></div>
-			<div class="td-row td-only-buy td-hidden"><label for="td-f-condpref">희망 상태</label><input type="text" id="td-f-condpref" name="condition_preference" /></div>
-			<div class="td-row td-only-buy td-hidden"><label for="td-f-qty">수량</label><input type="number" id="td-f-qty" name="quantity" value="1" min="1" /></div>
+			<section class="td-pane" data-step="1" aria-labelledby="td-pane-1">
+				<h2 class="td-pane-title" id="td-pane-1" tabindex="-1">사진을 올려 주세요 <span class="td-vi" lang="vi">Thêm ảnh</span></h2>
 
-			<div class="td-row td-only-buy td-hidden"><label for="td-f-expires">만료 일시 (필수)</label>
-				<span class="td-expires-presets" role="group" aria-label="만료 일시 빠른 지정">
-					<button type="button" data-weeks="1">1주</button>
-					<button type="button" data-weeks="2">2주</button>
-					<button type="button" data-weeks="4">4주</button>
-				</span>
-				<input type="datetime-local" id="td-f-expires" name="expires_at" style="max-width:240px;display:inline-block" />
-				<span class="td-tz-label"></span></div>
+				<p class="td-edit-note" id="td-edit-multi-note" hidden>멀티 상품의 상품 목록·가격·사진은 아직 여기서 고칠 수 없어요. 제목·설명·카테고리·거래 장소를 바꿀 수 있어요. <span class="td-vi" lang="vi">Tin nhiều sản phẩm: chỉ sửa được tiêu đề, mô tả, danh mục và địa điểm.</span></p>
 
-			<fieldset class="td-row">
-				<legend>선호 장소 (도시 / 거점)</legend>
-				<?php self::render_place_picker(); ?>
-			</fieldset>
-			<div class="td-row td-only-buy td-hidden"><label for="td-f-radius">희망 거래 반경(km)</label><input type="number" id="td-f-radius" name="search_radius_km" /></div>
+				<fieldset class="td-row td-edit-lock">
+					<legend>거래 유형</legend>
+					<div class="td-opts">
+						<label class="td-opt"><input type="radio" name="listing_type" value="sell" checked /> 팔아요</label>
+						<label class="td-opt"><input type="radio" name="listing_type" value="buy" /> 구해요</label>
+					</div>
+				</fieldset>
 
-			<fieldset class="td-row">
-				<legend>카테고리</legend>
+				<fieldset class="td-row td-edit-lock">
+					<legend>상품 등록 방식 · <span class="td-vi" lang="vi">Hình thức đăng sản phẩm</span></legend>
+					<div class="td-opts">
+						<label class="td-opt"><input type="radio" name="registration_mode" value="single" checked /> 단일 상품 <span class="td-vi" lang="vi">Sản phẩm đơn</span></label>
+						<label class="td-opt"><input type="radio" name="registration_mode" value="multi" /> 멀티 상품 <span class="td-vi" lang="vi">Nhiều sản phẩm</span></label>
+					</div>
+				</fieldset>
+
+				<div class="td-row td-single-prod">
+					<label for="td-media-input">이미지 <span class="td-help" id="td-media-help">팔아요 1~5장, 구해요 0~3장 (JPEG·PNG·WebP). 첫 사진이 대표 사진이에요.</span></label>
+					<div class="td-photos" id="td-photos">
+						<label class="td-addph" for="td-media-input"><span class="td-addph-plus" aria-hidden="true">+</span><span id="td-photo-count">0/5</span></label>
+					</div>
+					<input type="file" class="td-sr-only" name="media" id="td-media-input" aria-describedby="td-media-help" accept="image/jpeg,image/png,image/webp" multiple />
+				</div>
+
+				<div class="td-row td-multi-prod td-hidden" role="group" aria-label="멀티 상품 목록">
+					<label>상품 목록 · <span class="td-vi" lang="vi">Danh sách sản phẩm</span> <span class="td-help" id="td-multi-help">상품을 순서대로 등록하세요. 각 상품에 상품명·스펙·상품구성·상태·희망가격(VND)·상품사진을 입력하고, ↑↓ 버튼으로 표시 순서를 바꿉니다.</span></label>
+					<div id="td-multi-items"></div>
+					<div class="td-multi-actions"><button type="button" class="td-multi-add" id="td-multi-add">＋ 상품 추가 · Thêm sản phẩm</button></div>
+				</div>
+			</section>
+
+			<section class="td-pane" data-step="2" aria-labelledby="td-pane-2" hidden>
+				<h2 class="td-pane-title" id="td-pane-2" tabindex="-1">어떤 물건인가요? <span class="td-vi" lang="vi">Thông tin sản phẩm</span></h2>
+
+				<div class="td-row"><label for="td-f-title">제목 (필수)</label><input type="text" id="td-f-title" name="title" required /></div>
+				<div class="td-row td-single-prod"><label for="td-f-product">상품 고유명</label><input type="text" id="td-f-product" name="product_name" placeholder="예: iPhone 15 Pro 256GB" /></div>
+				<div class="td-row"><label for="td-f-desc">설명</label><textarea id="td-f-desc" name="description" rows="5"></textarea></div>
+
+				<fieldset class="td-row td-cats-field">
+					<legend>카테고리</legend>
 				<?php foreach ( $categories as $cat ) : ?>
 					<?php $extra_fields = TD_Category_Fields::get_fields_for_term( $cat->term_id ); ?>
 					<label style="display:inline-block;margin-right:12px">
@@ -152,22 +316,69 @@ class TD_Frontend_Form {
 						</div>
 					<?php endif; ?>
 				<?php endforeach; ?>
-			</fieldset>
+				</fieldset>
 
-			<div class="td-row td-single-prod">
-				<label for="td-media-input">이미지 <span class="td-help" id="td-media-help">팔아요 1~5장, 구해요 0~3장 (JPEG·PNG·WebP)</span></label>
-				<input type="file" name="media" id="td-media-input" aria-describedby="td-media-help" accept="image/jpeg,image/png,image/webp" multiple />
-			</div>
+				<div class="td-row td-single-prod"><label for="td-f-cond">물품 상태</label><input type="text" id="td-f-cond" name="condition" list="td-f-cond-list" placeholder="예: 사용감 적음" />
+					<datalist id="td-f-cond-list"><option value="새 상품"></option><option value="사용감 적음"></option><option value="사용감 있음"></option></datalist></div>
+				<div class="td-row td-only-buy td-hidden"><label for="td-f-condpref">희망 상태</label><input type="text" id="td-f-condpref" name="condition_preference" /></div>
+				<div class="td-row td-only-buy td-hidden"><label for="td-f-qty">수량</label><input type="number" id="td-f-qty" name="quantity" value="1" min="1" /></div>
+			</section>
 
-			<div class="td-row td-multi-prod td-hidden" role="group" aria-label="멀티 상품 목록">
-				<label>상품 목록 · <span class="td-vi" lang="vi">Danh sách sản phẩm</span> <span class="td-help" id="td-multi-help">상품을 순서대로 등록하세요. 각 상품에 상품명·스펙·상품구성·상태·희망가격(VND)·상품사진을 입력하고, ↑↓ 버튼으로 표시 순서를 바꿉니다.</span></label>
-				<div id="td-multi-items"></div>
-				<div class="td-multi-actions"><button type="button" class="td-multi-add" id="td-multi-add">＋ 상품 추가 · Thêm sản phẩm</button></div>
-			</div>
+			<section class="td-pane" data-step="3" aria-labelledby="td-pane-3" hidden>
+				<h2 class="td-pane-title" id="td-pane-3" tabindex="-1">가격과 거래 장소 <span class="td-vi" lang="vi">Giá và địa điểm</span></h2>
 
-			<button type="submit">거래글 등록</button>
+				<div class="td-row td-single-prod">
+					<label for="td-f-price">가격 (필수) <span class="td-only-buy td-hidden">— 최소 ~ 최대</span><span class="td-help" id="td-f-price-help">최대 2,000,000,000</span></label>
+					<div class="td-price-row">
+						<input type="text" inputmode="numeric" class="td-price-input" maxlength="13" id="td-f-price" name="price_min" aria-describedby="td-f-price-help" required />
+						<input type="text" inputmode="numeric" class="td-price-input td-only-buy td-hidden" maxlength="13" name="price_max" placeholder="최대 가격" aria-label="최대 가격" />
+					</div>
+				</div>
+				<div class="td-row td-single-prod">
+					<label for="td-f-currency">통화</label>
+					<select id="td-f-currency" name="currency" class="td-short">
+						<option value="VND" selected>VND</option>
+						<option value="USD">USD</option>
+						<option value="KRW">KRW</option>
+					</select>
+				</div>
+				<p class="td-row td-multi-note td-multi-prod td-hidden">멀티 상품은 1단계에서 상품마다 희망가격(VND)을 적었어요.</p>
+
+				<div class="td-row td-only-buy td-hidden"><label for="td-f-expires">만료 일시 (필수)</label>
+					<span class="td-expires-presets" role="group" aria-label="만료 일시 빠른 지정">
+						<button type="button" data-weeks="1">1주</button>
+						<button type="button" data-weeks="2">2주</button>
+						<button type="button" data-weeks="4">4주</button>
+					</span>
+					<input type="datetime-local" id="td-f-expires" name="expires_at" />
+					<span class="td-tz-label"></span></div>
+
+				<fieldset class="td-row">
+					<legend>선호 장소 (도시 / 거점)</legend>
+					<?php self::render_place_picker( '', $edit ? array_filter( (array) $edit['location'] ) : array() ); ?>
+				</fieldset>
+				<div class="td-row td-only-buy td-hidden"><label for="td-f-radius">희망 거래 반경(km)</label><input type="number" id="td-f-radius" name="search_radius_km" class="td-short" /></div>
+			</section>
+
 			<div class="td-msg td-hidden" id="td-form-msg" role="status" aria-live="polite"></div>
+
+			<div class="td-footbar">
+				<button type="button" class="td-fbtn is-ghost" id="td-step-prev" hidden>이전 <span class="td-vi" lang="vi">Quay lại</span></button>
+				<button type="button" class="td-fbtn is-ink" id="td-step-next">다음 <span class="td-vi" lang="vi">Tiếp</span></button>
+				<button type="submit" class="td-fbtn is-primary" id="td-step-submit" hidden><?php echo $edit ? '수정 저장 <span class="td-vi" lang="vi">Lưu</span>' : '거래글 등록'; ?></button>
+			</div>
 		</form>
+
+		<div class="td-done" id="td-done" hidden>
+			<div class="td-done-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+			<h2 class="td-done-title" id="td-done-title" tabindex="-1"><?php echo $edit ? '글을 수정했어요 <span class="td-vi" lang="vi">Đã lưu thay đổi</span>' : '글을 올렸어요 <span class="td-vi" lang="vi">Đã đăng tin</span>'; ?></h2>
+			<p class="td-done-sub" id="td-done-sub"></p>
+			<div class="td-done-actions">
+				<a class="td-fbtn is-primary" id="td-done-view" href="<?php echo esc_url( home_url( '/' ) ); ?>">내 글 보기 <span class="td-vi" lang="vi">Xem tin</span></a>
+				<button type="button" class="td-fbtn is-ghost" id="td-done-again"><?php echo $edit ? '계속 수정하기 <span class="td-vi" lang="vi">Sửa tiếp</span>' : '하나 더 올리기 <span class="td-vi" lang="vi">Đăng thêm</span>'; ?></button>
+			</div>
+		</div>
+		</div>
 		<?php
 	}
 
@@ -359,7 +570,7 @@ class TD_Frontend_Form {
 		<?php
 	}
 
-	private static function render_script() {
+	public static function render_script() {
 		$rest_url = esc_url_raw( rest_url( 'todaydeal/v1' ) );
 		$nonce    = wp_create_nonce( 'wp_rest' );
 		?>
@@ -369,6 +580,9 @@ class TD_Frontend_Form {
 			if (!form) return;
 			var REST_URL = <?php echo wp_json_encode( $rest_url ); ?>;
 			var NONCE = <?php echo wp_json_encode( $nonce ); ?>;
+			var HOME_URL = <?php echo wp_json_encode( home_url( '/' ) ); ?>;
+			// 수정 모드면 고칠 거래글의 현재 값(없으면 null = 새 글 등록).
+			var EDIT = JSON.parse(form.dataset.edit || 'null');
 
 			function applyTypeVisibility(){
 				var type = form.querySelector('input[name=listing_type]:checked').value;
@@ -380,7 +594,7 @@ class TD_Frontend_Form {
 
 			// ── 멀티 상품 등록: 단일/멀티 토글, 상품 세트 추가·삭제·순서 변경 ──
 			var itemsWrap = document.getElementById('td-multi-items');
-			var multiWrap = form.querySelector('.td-multi-prod');
+			var multiWraps = form.querySelectorAll('.td-multi-prod');
 			var singleProd = form.querySelectorAll('.td-single-prod');
 			var MAX_PRICE = 2000000000;
 
@@ -447,8 +661,8 @@ class TD_Frontend_Form {
 			function applyMode(){
 				var multi = form.querySelector('input[name=registration_mode]:checked').value === 'multi';
 				singleProd.forEach(function(el){ el.classList.toggle('td-hidden', multi); });
-				multiWrap.classList.toggle('td-hidden', !multi);
-				if (multi && !itemsWrap.children.length) { addItem(); }
+				multiWraps.forEach(function(el){ el.classList.toggle('td-hidden', !multi || !!EDIT); });
+				if (multi && !EDIT && !itemsWrap.children.length) { addItem(); }
 			}
 			form.querySelectorAll('input[name=registration_mode]').forEach(function(r){ r.addEventListener('change', applyMode); });
 			applyMode();
@@ -484,8 +698,134 @@ class TD_Frontend_Form {
 			function showMsg(text, isError){
 				var msg = document.getElementById('td-form-msg');
 				msg.textContent = text;
-				msg.className = 'td-msg ' + (isError ? 'error' : 'success');
+				msg.className = text ? 'td-msg ' + (isError ? 'error' : 'success') : 'td-msg td-hidden';
 			}
+
+			// ── 사진 미리보기: 고른 사진을 타일로 보여 주고, 더 고르면 이어 붙이고, ×로 뺀다. 파일은 input.files에 그대로 둔다. ──
+			var mediaInput = document.getElementById('td-media-input');
+			var photosEl = document.getElementById('td-photos');
+			var addPh = photosEl.querySelector('.td-addph');
+			var picked = [];
+			function listingType(){ return form.querySelector('input[name=listing_type]:checked').value; }
+			function isMultiMode(){ return form.querySelector('input[name=registration_mode]:checked').value === 'multi'; }
+			function maxPhotos(){ return listingType() === 'buy' ? 3 : 5; }
+			function syncPhotos(){
+				if (window.DataTransfer) {
+					// picked 에는 새로 고른 File 과, 수정 모드에서 이미 올라가 있는 사진({id, url})이 순서대로 섞여 있다.
+					try { var dt = new DataTransfer(); picked.forEach(function(f){ if (!f.id) { dt.items.add(f); } }); mediaInput.files = dt.files; } catch (e) {}
+				}
+				photosEl.querySelectorAll('.td-ph').forEach(function(n){ URL.revokeObjectURL(n.querySelector('img').src); n.remove(); });
+				picked.forEach(function(f, i){
+					var t = document.createElement('div'); t.className = 'td-ph';
+					var im = document.createElement('img'); im.alt = '사진 ' + (i + 1); im.src = f.url || URL.createObjectURL(f); t.appendChild(im);
+					if (i === 0) { var m = document.createElement('span'); m.className = 'td-ph-main'; m.textContent = '대표'; t.appendChild(m); }
+					var x = document.createElement('button'); x.type = 'button'; x.className = 'td-ph-x'; x.setAttribute('aria-label', '사진 ' + (i + 1) + ' 빼기');
+					x.addEventListener('click', function(){ picked.splice(i, 1); syncPhotos(); (photosEl.querySelector('.td-ph-x') || mediaInput).focus(); });
+					t.appendChild(x);
+					photosEl.insertBefore(t, addPh);
+				});
+				document.getElementById('td-photo-count').textContent = picked.length + '/' + maxPhotos();
+				addPh.classList.toggle('is-full', picked.length >= maxPhotos());
+			}
+			mediaInput.addEventListener('change', function(){
+				var over = false;
+				Array.prototype.forEach.call(mediaInput.files, function(f){
+					if (picked.indexOf(f) !== -1) { return; }
+					if (picked.length >= maxPhotos()) { over = true; return; }
+					picked.push(f);
+				});
+				syncPhotos();
+				showMsg(over ? '사진은 ' + maxPhotos() + '장까지 올릴 수 있어요.' : '', true);
+			});
+			form.querySelectorAll('input[name=listing_type]').forEach(function(r){
+				r.addEventListener('change', function(){ picked = picked.slice(0, maxPhotos()); syncPhotos(); });
+			});
+
+			// ── 3단계 이동: 다음을 누를 때 그 단계만 확인한다. 필드는 모두 한 폼에 남아 있어 등록 요청은 전과 같다. ──
+			var step = 1;
+			var panes = form.querySelectorAll('.td-pane');
+			var stepEls = form.querySelectorAll('.td-step');
+			var prevBtn = document.getElementById('td-step-prev');
+			var nextBtn = document.getElementById('td-step-next');
+			var submitBtn = document.getElementById('td-step-submit');
+
+			function fail(el, text){
+				showMsg(text, true);
+				if (el) { el.classList.add('is-error'); el.setAttribute('aria-invalid', 'true'); el.focus(); }
+				return false;
+			}
+			form.addEventListener('input', function(e){
+				if (e.target.classList && e.target.classList.contains('is-error')) { e.target.classList.remove('is-error'); e.target.removeAttribute('aria-invalid'); }
+			});
+
+			function validateStep(n){
+				showMsg('', false);
+				if (n === 1) {
+					if (EDIT && isMultiMode()) { return true; }
+					if (isMultiMode()) {
+						var its = itemsWrap.querySelectorAll('.td-multi-item');
+						for (var i = 0; i < its.length; i++) {
+							var nm = its[i].querySelector('[name=item_name]'), pr = its[i].querySelector('[name=item_price]'), ph = its[i].querySelector('.td-item-media');
+							if (!nm.value.trim()) { return fail(nm, '상품 ' + (i + 1) + '의 상품명을 입력해주세요.'); }
+							if (!pr.value.trim()) { return fail(pr, '상품 ' + (i + 1) + '의 희망가격을 입력해주세요.'); }
+							if (!ph.files.length) { return fail(ph, '상품 ' + (i + 1) + '의 상품사진을 1장 이상 선택해주세요.'); }
+						}
+					} else if (listingType() === 'sell' && !picked.length) {
+						return fail(mediaInput, '사진을 1장 이상 올려 주세요.');
+					}
+				} else if (n === 2) {
+					var title = document.getElementById('td-f-title');
+					if (!title.value.trim()) { return fail(title, '제목을 입력해 주세요.'); }
+				} else if (n === 3) {
+					var price = document.getElementById('td-f-price');
+					if (!isMultiMode() && !price.value.trim()) { return fail(price, '가격을 입력해 주세요.'); }
+					var exp = document.getElementById('td-f-expires');
+					if (listingType() === 'buy' && !exp.value) { return fail(exp, '만료 일시를 정해 주세요.'); }
+					var lat = form.querySelector('[name=latitude]'), lng = form.querySelector('[name=longitude]');
+					if (!lat.value.trim()) { return fail(lat, '거래 장소의 위도를 입력해 주세요.'); }
+					if (!lng.value.trim()) { return fail(lng, '거래 장소의 경도를 입력해 주세요.'); }
+				}
+				return true;
+			}
+
+			function goStep(n, focus){
+				step = n;
+				panes.forEach(function(p){ p.hidden = Number(p.dataset.step) !== n; });
+				stepEls.forEach(function(s){
+					var i = Number(s.dataset.step);
+					s.classList.toggle('is-on', i === n);
+					s.classList.toggle('is-done', i < n);
+					if (i === n) { s.setAttribute('aria-current', 'step'); } else { s.removeAttribute('aria-current'); }
+				});
+				prevBtn.hidden = n === 1;
+				nextBtn.hidden = n === panes.length;
+				submitBtn.hidden = n !== panes.length;
+				if (focus) {
+					var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+					window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+					document.getElementById('td-pane-' + n).focus({ preventScroll: true });
+				}
+			}
+			nextBtn.addEventListener('click', function(){ if (validateStep(step)) { goStep(step + 1, true); } });
+			prevBtn.addEventListener('click', function(){ showMsg('', false); goStep(step - 1, true); });
+			// 입력 칸에서 Enter를 눌러도 마지막 단계 전에는 등록되지 않고 다음 단계로 간다.
+			form.addEventListener('keydown', function(e){
+				if (e.key === 'Enter' && e.target.tagName === 'INPUT' && step < panes.length) { e.preventDefault(); nextBtn.click(); }
+			});
+
+			var doneEl = document.getElementById('td-done');
+			function showDone(data){
+				var title = form.querySelector('[name=title]').value;
+				document.getElementById('td-done-sub').textContent = title;
+				document.getElementById('td-done-view').href = EDIT ? EDIT.view_url : HOME_URL + '?p=' + data.listing_id;
+				form.hidden = true; doneEl.hidden = false;
+				window.scrollTo(0, 0);
+				document.getElementById('td-done-title').focus({ preventScroll: true });
+			}
+			document.getElementById('td-done-again').addEventListener('click', function(){
+				doneEl.hidden = true; form.hidden = false;
+				goStep(1, true);
+			});
 
 			async function uploadMedia(files){
 				var ids = [];
@@ -507,14 +847,20 @@ class TD_Frontend_Form {
 
 			form.addEventListener('submit', async function(e){
 				e.preventDefault();
-				showMsg('등록 중...', false);
+				if (step < panes.length) { nextBtn.click(); return; }
+				for (var s = 1; s <= panes.length; s++) {
+					if (!validateStep(s)) { if (s !== step) { var m = document.getElementById('td-form-msg').textContent; goStep(s, false); showMsg(m, true); } return; }
+				}
+				if (submitBtn.disabled) { return; }
+				submitBtn.disabled = true;
+				showMsg(EDIT ? '저장 중...' : '등록 중...', false);
 				try {
 					var fd = new FormData(form);
 					var type = fd.get('listing_type');
 					var stripC = function(v){ return v ? v.replace(/,/g, '') : v; };
 					var isMulti = form.querySelector('input[name=registration_mode]:checked').value === 'multi';
 					var mediaIds = [], items = null;
-					if (isMulti) {
+					if (isMulti && !EDIT) {
 						var itemEls = document.getElementById('td-multi-items').querySelectorAll('.td-multi-item');
 						if (!itemEls.length) { throw new Error('멀티 상품을 1개 이상 입력해주세요.'); }
 						items = [];
@@ -537,7 +883,11 @@ class TD_Frontend_Form {
 							});
 						}
 					} else {
-						mediaIds = await uploadMedia(document.getElementById('td-media-input').files);
+						// 이미 올라간 사진은 ID 그대로, 새 사진만 올린다. 순서는 화면에 보이는 그대로.
+						// (본문 필터가 스크립트를 망가뜨리지 않도록 여기서는 부등호 대신 !== 로 돈다.)
+						for (var pi = 0; !isMulti && pi !== picked.length; pi++) {
+							mediaIds.push(picked[pi].id ? picked[pi].id : (await uploadMedia([picked[pi]]))[0]);
+						}
 					}
 
 					var extraFields = {};
@@ -576,8 +926,21 @@ class TD_Frontend_Form {
 					};
 					if (type === 'buy' && fd.get('price_max')) { payload.price_max = stripCommas(fd.get('price_max')); }
 
-					var res = await fetch(REST_URL + '/listings', {
-						method: 'POST',
+					if (EDIT) {
+						// 부분 수정(PATCH)은 빠진 값을 그대로 두므로, 비운 칸은 빈 문자열로 보내야 지워진다.
+						if (!isMulti) {
+							payload.product_name = fd.get('product_name') || '';
+							if (type === 'sell') { payload.condition = fd.get('condition') || ''; }
+						}
+						if (type === 'buy') { payload.condition_preference = fd.get('condition_preference') || ''; }
+						payload.location.place_name = fd.get('place_name') || '';
+						payload.location.map_url = fd.get('map_url') || '';
+						delete payload.multi_items;
+						if (isMulti) { delete payload.currency; }
+					}
+
+					var res = await fetch(REST_URL + '/listings' + (EDIT ? '/' + EDIT.listing_id : ''), {
+						method: EDIT ? 'PATCH' : 'POST',
 						credentials: 'same-origin',
 						headers: { 'X-WP-Nonce': NONCE, 'Content-Type': 'application/json' },
 						body: JSON.stringify(payload)
@@ -585,15 +948,89 @@ class TD_Frontend_Form {
 					var json = await res.json();
 					if (!res.ok) { throw new Error((json.error ? json.error.message : '등록 실패') + (json.error && json.error.details && json.error.details.field ? ' (' + json.error.details.field + ')' : '')); }
 
-					showMsg('등록되었습니다 (listing_id: ' + json.data.listing_id + ')', false);
-					form.reset();
-					setExpiresWeeks(1);
-					itemsWrap.innerHTML = '';
-					applyMode();
+					showMsg('', false);
+					showDone(json.data);
+					if (EDIT) {
+						// 올린 사진은 이제 저장된 사진이다(계속 수정할 때 다시 올리지 않게).
+						if (!isMulti) { picked = picked.map(function(f, i){ return f.id ? f : { id: mediaIds[i], url: URL.createObjectURL(f) }; }); syncPhotos(); }
+					} else {
+						form.reset();
+						picked = []; syncPhotos();
+						setExpiresWeeks(1);
+						itemsWrap.innerHTML = '';
+						applyMode();
+						applyTypeVisibility();
+					}
 				} catch (err) {
 					showMsg(err.message, true);
+				} finally {
+					submitBtn.disabled = false;
 				}
 			});
+
+			// ── 수정 모드: 현재 값을 채우고, 유형·등록 방식은 잠그고, 상태 버튼을 잇는다. ──
+			if (EDIT) {
+				var setVal = function(name, v){
+					var el = form.querySelector('[name="' + name + '"]');
+					if (el && v !== null && v !== undefined) { el.value = v; }
+					return el;
+				};
+				form.querySelector('input[name=listing_type][value="' + EDIT.listing_type + '"]').checked = true;
+				form.querySelector('input[name=registration_mode][value="' + (EDIT.is_multi ? 'multi' : 'single') + '"]').checked = true;
+				form.querySelectorAll('.td-edit-lock').forEach(function(el){ el.classList.add('td-hidden'); });
+				document.getElementById('td-edit-multi-note').hidden = !EDIT.is_multi;
+				applyTypeVisibility();
+				applyMode();
+
+				setVal('title', EDIT.title);
+				setVal('description', EDIT.description);
+				setVal('product_name', EDIT.product_name);
+				setVal('condition', EDIT.condition);
+				setVal('condition_preference', EDIT.condition_preference);
+				setVal('quantity', EDIT.quantity || 1);
+				setVal('currency', EDIT.currency);
+				setVal('search_radius_km', EDIT.search_radius_km);
+				formatPriceInput(setVal('price_min', EDIT.price_min));
+				if (EDIT.listing_type === 'buy') { formatPriceInput(setVal('price_max', EDIT.price_max)); }
+				if (EDIT.expires_at) {
+					var expMs = Date.parse(String(EDIT.expires_at).replace(' ', 'T') + 'Z');
+					if (!isNaN(expMs)) { setVal('expires_at', tdZoned.local(expMs, placePicker.tdTimezone())); }
+				}
+				(EDIT.category_ids || []).forEach(function(id){
+					var cb = form.querySelector('.td-category-checkbox[value="' + id + '"]');
+					if (cb) { cb.checked = true; cb.dispatchEvent(new Event('change')); }
+				});
+				var extra = EDIT.extra_fields && typeof EDIT.extra_fields === 'object' ? EDIT.extra_fields : {};
+				Object.keys(extra).forEach(function(key){
+					var el = form.querySelector('[name="extra_fields[' + key + ']"]');
+					if (!el) { return; }
+					if (el.type === 'checkbox') { el.checked = !!extra[key]; } else { el.value = extra[key]; }
+				});
+				picked = (EDIT.media || []).slice(0, maxPhotos());
+				syncPhotos();
+
+				document.querySelectorAll('#td-edit-status .td-sbtn').forEach(function(btn){
+					btn.addEventListener('click', async function(){
+						var st = btn.dataset.status, del = st === 'deleted';
+						if (btn.dataset.confirm && !window.confirm(btn.dataset.confirm)) { return; }
+						btn.disabled = true;
+						try {
+							var res = await fetch(REST_URL + '/listings/' + EDIT.listing_id + (del ? '' : '/status'), {
+								method: del ? 'DELETE' : 'PATCH',
+								credentials: 'same-origin',
+								headers: { 'X-WP-Nonce': NONCE, 'Content-Type': 'application/json' },
+								body: del ? undefined : JSON.stringify({ status: st })
+							});
+							var json = await res.json();
+							if (!res.ok) { throw new Error(json.error ? json.error.message : '상태를 바꾸지 못했어요. 잠시 뒤 다시 해 주세요.'); }
+							if (del) { window.location.href = EDIT.after_delete_url; } else { window.location.reload(); }
+						} catch (err) {
+							showMsg(err.message, true);
+							btn.disabled = false;
+						}
+					});
+				});
+			}
 		})();
 		</script>
 		<?php

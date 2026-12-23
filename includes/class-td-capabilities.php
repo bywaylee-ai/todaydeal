@@ -87,6 +87,14 @@ class TD_Capabilities {
 			}
 		}
 
+		// 편집자(editor): 관리자 화면의 거래글 목록·편집과 거래 프로세스(운영 조치) 사용 (v0.3.7, 스키마 7).
+		$editor = get_role( 'editor' );
+		if ( $editor ) {
+			foreach ( array_merge( self::post_type_caps(), array( 'todaydeal_manage_all_listings' ) ) as $cap ) {
+				$editor->add_cap( $cap );
+			}
+		}
+
 		// Dedicated "TodayDeal Staff" role (spec section 6).
 		if ( ! get_role( 'todaydeal_staff' ) ) {
 			add_role( 'todaydeal_staff', 'TodayDeal Staff', array( 'read' => true ) );

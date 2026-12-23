@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       TodayDeal Auto Translate
  * Description:       거래하기 채팅을 서버에서 자동번역합니다. 메시지가 저장되면 상대방 언어(한국어/영어/베트남어/러시아어)로 Claude(Anthropic)가 번역해 보관하고, 메시지 조회 응답에 translated_content 로 제공합니다. todaydeal 의 child 플러그인.
- * Version:           0.1.0
+ * Version:           0.1.1
  * Requires at least: 6.9
  * Requires PHP:      7.4
  * Author:            TodayDeal
@@ -26,7 +26,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class TD_Auto_Translate_Plugin {
 
-	const VERSION       = '0.1.0';
+	const VERSION       = '0.1.1';
 	const OPT            = 'todaydeal_auto_translate';
 	const LANG_META      = '_todaydeal_language';
 	const ANTHROPIC_CLS  = 'WordPress\AnthropicAiProvider\Provider\AnthropicProvider';
@@ -101,6 +101,12 @@ class TD_Auto_Translate_Plugin {
 			return;
 		}
 		if ( class_exists( 'TD_Post_Type' ) && is_singular( TD_Post_Type::POST_TYPE ) && is_user_logged_in() ) {
+			wp_enqueue_style(
+				'todaydeal-auto-translate',
+				plugins_url( 'assets/css/td-auto-translate.css', __FILE__ ),
+				array( 'todaydeal-frontend' ),
+				self::VERSION
+			);
 			wp_enqueue_script(
 				'todaydeal-auto-translate',
 				plugins_url( 'assets/js/td-auto-translate.js', __FILE__ ),
@@ -147,6 +153,17 @@ class TD_Auto_Translate_Plugin {
 	/* ---------------------------------------------------------------
 	 * 번역 코어
 	 * ------------------------------------------------------------- */
+
+	/**
+	 * 상대방의 선호 언어가 나(조회자)와 다르면 true → 클라이언트가 "AI 번역하기" 버튼을 표시한다.
+	 */
+	public static function reader_needs_translation( $other_user_id ) {
+		$reader = get_current_user_id();
+		if ( ! $other_user_id || ! $reader || (int) $reader === (int) $other_user_id ) {
+			return false;
+		}
+		return self::user_lang( $reader ) !== self::user_lang( (int) $other_user_id );
+	}
 
 	/**
 	 * 메시지를 상대방 언어로 번역해 저장한다.
@@ -261,6 +278,30 @@ class TD_Auto_Translate_Plugin {
 		$reader = get_current_user_id();
 		$method = (string) $request->get_method();
 		$data   = $response->get_data();
+
+		// 방 응답(개설 POST / 목록 GET / 상세 GET)에 상대방 언어가 내 언어와 다른지 여부를 실어 보낸다.
+		if ( 'POST' === $method || 'GET' === $method ) {
+			if ( preg_match( '#/chat-rooms(?:/\d+)?$#', $route ) ) {
+				$data = $response->get_data();
+				$augment = function ( $room ) {
+					if ( is_array( $room ) && ! empty( $room['other_user']['user_id'] ) ) {
+						$other = (int) $room['other_user']['user_id'];
+						$room['needs_translation'] = self::reader_needs_translation( $other );
+					}
+					return $room;
+				};
+				if ( is_array( $data ) && isset( $data['data'] ) && is_array( $data['data'] ) ) {
+					if ( isset( $data['data']['items'] ) && is_array( $data['data']['items'] ) ) {
+						foreach ( $data['data']['items'] as $k => $room ) {
+							$data['data']['items'][ $k ] = $augment( $room );
+						}
+					} else {
+						$data['data'] = $augment( $data['data'] );
+					}
+					$response->set_data( $data );
+				}
+			}
+		}
 
 		// 메시지 전송(POST) — 방금 저장된 메시지 번역 시작.
 		if ( 'POST' === $method && preg_match( '#/chat-rooms/\d+/messages$#', $route ) ) {

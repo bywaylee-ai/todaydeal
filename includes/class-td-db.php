@@ -49,6 +49,26 @@ class TD_DB {
 		return self::table( 'chat_messages' );
 	}
 
+	public static function chat_deals() {
+		return self::table( 'chat_deals' );
+	}
+
+	public static function deal_surveys() {
+		return self::table( 'deal_surveys' );
+	}
+
+	public static function reports() {
+		return self::table( 'reports' );
+	}
+
+	public static function blocks() {
+		return self::table( 'blocks' );
+	}
+
+	public static function favorites() {
+		return self::table( 'favorites' );
+	}
+
 	public static function get_schema_version() {
 		return (int) get_option( 'todaydeal_schema_version', 0 );
 	}

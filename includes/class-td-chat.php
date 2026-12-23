@@ -34,8 +34,20 @@ class TD_Chat {
 			return self::to_response( $room, $user_id );
 		}
 
+		// 차단(v0.17.0): 어느 한쪽이 차단했으면 새 대화를 시작할 수 없다. 이미 있는 방은 열리지만 보낼 수 없다.
+		$allowed = TD_Reports::chat_allowed( $user_id, $owner_id );
+		if ( is_wp_error( $allowed ) ) {
+			return $allowed;
+		}
+
 		if ( ! in_array( $listing['status'], TD_Listings::ACTIVE_STATUSES, true ) ) {
 			return TD_Response::error( 'CHAT_ROOM_CLOSED', '거래가 종료된 글에는 대화를 시작할 수 없습니다.' );
+		}
+
+		// 노쇼 누적 3점 이상(최근 90일)이면 새 대화를 시작할 수 없다. 기존 방은 그대로 열린다(v0.11.0).
+		$restricted = TD_Deal_Lifecycle::restriction( $user_id, 'suspend' );
+		if ( is_wp_error( $restricted ) ) {
+			return $restricted;
 		}
 
 		$now = current_time( 'mysql', true );
@@ -123,6 +135,11 @@ class TD_Chat {
 		if ( self::is_closed( $room ) ) {
 			return TD_Response::error( 'CHAT_ROOM_CLOSED', '거래가 종료되어 메시지를 보낼 수 없습니다.' );
 		}
+		$other_id = (int) $room[ ( 'owner' === self::role_of( $room, $user_id ) ? 'counterpart' : 'owner' ) . '_user_id' ];
+		$allowed  = TD_Reports::chat_allowed( $user_id, $other_id );
+		if ( is_wp_error( $allowed ) ) {
+			return $allowed;
+		}
 
 		$content = trim( sanitize_textarea_field( (string) $content ) );
 		if ( '' === $content || mb_strlen( $content ) > self::MAX_LENGTH ) {
@@ -141,6 +158,9 @@ class TD_Chat {
 		if ( is_wp_error( $limited ) ) {
 			return $limited;
 		}
+
+		// 나간 방(약속 전 종료)에서 보내면 거래를 다시 시작한다. 대화 시작 안내가 이 메시지보다 먼저 남는다.
+		TD_Deal_Lifecycle::resume_on_message( $room, $user_id );
 
 		$message_id = self::insert_message( $room_id, $user_id, self::TYPE_TEXT, $content, $client_message_id ?: null );
 		$row        = $message_id ? self::find_message( $message_id ) : ( $client_message_id ? self::find_by_client_id( $room_id, $client_message_id ) : null );
@@ -214,6 +234,12 @@ class TD_Chat {
 	}
 
 	/** 판매자·구매자는 저장하지 않고 listing_type에서 파생한다(앱 기능정의서 9.2). */
+	/** 사용자의 채팅 언어 코드. 지원 언어(ko/en/vi/ru) 밖이거나 미설정이면 ko. */
+	public static function user_language( $user_id ) {
+		$lang = strtolower( substr( (string) get_user_meta( $user_id, TD_Users::META_LANGUAGE, true ), 0, 2 ) );
+		return in_array( $lang, array( 'ko', 'en', 'vi', 'ru' ), true ) ? $lang : 'ko';
+	}
+
 	private static function party_label( $listing_type, $role ) {
 		$owner_sells = 'sell' === $listing_type;
 		return ( 'owner' === $role ) === $owner_sells ? '판매자' : '구매자';
@@ -243,10 +269,23 @@ class TD_Chat {
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name is internal.
 		$unread = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE room_id = %d AND id > %d AND ( sender_user_id IS NULL OR sender_user_id <> %d )", $room['id'], $room[ $role . '_last_read_id' ], $user_id ) );
 
+		// 채팅 화면([todaydeal_chat])의 거래글 요약 줄: 썸네일·가격. 거래글이 없으면 빈 값.
+		$thumb = '';
+		$price = '';
+		if ( get_post( (int) $room['listing_id'] ) ) {
+			$listing = TD_Listings::to_response( (int) $room['listing_id'] );
+			if ( is_array( $listing ) ) {
+				$thumb = ! empty( $listing['media_ids'][0] ) ? (string) wp_get_attachment_image_url( $listing['media_ids'][0], 'thumbnail' ) : '';
+				$price = html_entity_decode( TD_Frontend_Views::price_html( $listing ), ENT_QUOTES, 'UTF-8' );
+			}
+		}
+
 		return array(
 			'room_id'         => (int) $room['id'],
 			'listing_id'      => (int) $room['listing_id'],
 			'listing_title'   => get_the_title( (int) $room['listing_id'] ),
+			'listing_thumb'   => $thumb,
+			'listing_price'   => $price,
 			'listing_url'     => self::room_url( $room ),
 			'listing_type'    => $room['listing_type'],
 			'my_role'         => $role,
@@ -255,6 +294,12 @@ class TD_Chat {
 				'user_id'  => (int) $room[ $other_role . '_user_id' ],
 				'nickname' => is_wp_error( $other ) ? '탈퇴한 사용자' : $other['nickname'],
 				'label'    => self::party_label( $room['listing_type'], $other_role ),
+				// 채팅 타이틀의 언어 플래그용 선호 언어(ko/en/vi/ru, 미설정은 ko).
+				'language' => self::user_language( (int) $room[ $other_role . '_user_id' ] ),
+				// 헤더의 프로필 ID를 누를 때 여는 개인샵 주소(/tdshop/{아이디}/).
+				'shop_url' => is_wp_error( $other ) ? '' : TD_Shop::url( (int) $room[ $other_role . '_user_id' ] ),
+				// 내가 이 상대를 차단했는지(v0.17.0). 상대가 나를 차단했는지는 내려 주지 않는다.
+				'blocked'  => TD_Reports::is_blocked( $user_id, (int) $room[ $other_role . '_user_id' ] ),
 			),
 			'last_message'    => $last ? array(
 				'message_id' => (int) $last['id'],

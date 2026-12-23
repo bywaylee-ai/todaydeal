@@ -67,6 +67,7 @@ class TD_Listings {
 			'timezone' => 'Asia/Ho_Chi_Minh',
 			'tz_label' => '베트남 표준시 (UTC+7)',
 			'aliases' => array( 'Nha Trang' ),
+			'center'  => array( 12.2388, 109.1967 ), // 첫 방문 자동 지역 설정(가까운 도시) 기준 좌표
 			'places'  => array(
 				'smile_jewelry' => array(
 					'place_name' => 'Smile Jewelry',
@@ -83,6 +84,7 @@ class TD_Listings {
 			'timezone' => 'Asia/Ho_Chi_Minh',
 			'tz_label' => '베트남 표준시 (UTC+7)',
 			'aliases' => array( 'Ho Chi Minh City', 'Ho Chi Minh', 'HCM' ),
+			'center'  => array( 10.7769, 106.7009 ),
 			'places'  => array(
 				'paris_baguette_sky_garden' => array(
 					'place_name' => '파리바게트 스카이가든점',
@@ -92,7 +94,56 @@ class TD_Listings {
 				),
 			),
 		),
+		'hanoi'       => array(
+			'label'    => 'Hanoi',
+			'country'  => 'VN',
+			'city'     => 'Hanoi',
+			'timezone' => 'Asia/Ho_Chi_Minh',
+			'tz_label' => '베트남 표준시 (UTC+7)',
+			'aliases' => array( 'Hanoi', 'Ha Noi', 'Hà Nội' ),
+			'center'  => array( 21.0285, 105.8542 ),
+			'places'  => array(
+				// Lô 39 (TT4) Đỗ Đình Thiện, KDĐT Mỹ Đình - Mễ Trì, Từ Liêm. 좌표는 Đỗ Đình Thiện 도로 기준(OSM).
+				'my_dinh_secret_garden' => array(
+					'place_name' => '미딩 카페 시크릿 가든 (Secret Garden Café)',
+					'map_url'    => 'https://www.google.com/maps/search/?api=1&query=Secret+Garden+Cafe%2C+L%C3%B4+39+TT4+%C4%90%E1%BB%97+%C4%90%C3%ACnh+Thi%E1%BB%87n%2C+M%E1%BB%B9+%C4%90%C3%ACnh%2C+H%C3%A0+N%E1%BB%99i',
+					'latitude'   => '21.0175000',
+					'longitude'  => '105.7797000',
+				),
+			),
+		),
+		'da_nang'     => array(
+			'label'    => 'Da Nang',
+			'country'  => 'VN',
+			'city'     => 'Da Nang',
+			'timezone' => 'Asia/Ho_Chi_Minh',
+			'tz_label' => '베트남 표준시 (UTC+7)',
+			'aliases' => array( 'Da Nang', 'Danang', 'Đà Nẵng' ),
+			'center'  => array( 16.0544, 108.2022 ),
+			'places'  => array(),
+		),
 	);
+
+	/**
+	 * 안전거래 거점 장소명 목록(PLACE_PRESETS의 모든 거점). 거래 장소가 이 중 하나면 안전거래다.
+	 * 거점을 고르면 장소명이 거점 이름 그대로 저장되므로 장소명으로 판정·필터한다.
+	 *
+	 * @return string[]
+	 */
+	public static function safe_place_names() {
+		$names = array();
+		foreach ( self::PLACE_PRESETS as $preset ) {
+			foreach ( $preset['places'] as $place ) {
+				$names[] = $place['place_name'];
+			}
+		}
+		return $names;
+	}
+
+	/** 거래 장소명이 거점(안전거래 장소)인지. */
+	public static function is_safe_place( $place_name ) {
+		return '' !== (string) $place_name && in_array( (string) $place_name, self::safe_place_names(), true );
+	}
 
 	/**
 	 * Strips thousands-separator commas (the UI displays/accepts
@@ -476,7 +527,8 @@ class TD_Listings {
 	}
 
 	private static function to_iso8601( $mysql_gmt_datetime ) {
-		return $mysql_gmt_datetime ? mysql2date( 'c', $mysql_gmt_datetime, false ) : null;
+		// GMT 값에 사이트 시간대(+07:00)를 붙이면 7시간 어긋난다. UTC로 표기한다.
+		return $mysql_gmt_datetime ? gmdate( 'c', strtotime( $mysql_gmt_datetime . ' UTC' ) ) : null;
 	}
 
 	private static function write_status( $post_id, $status, $listing_type ) {
@@ -606,6 +658,8 @@ class TD_Listings {
 				'longitude'   => (float) get_post_meta( $post_id, TD_Post_Type::META_LNG, true ),
 				'map_url'     => get_post_meta( $post_id, TD_Post_Type::META_MAP_URL, true ) ?: null,
 			),
+			// 안전거래: 거점(PLACE_PRESETS)에서 거래하는 글.
+			'safe_trade'          => self::is_safe_place( get_post_meta( $post_id, TD_Post_Type::META_PLACE_NAME, true ) ),
 			'preferred_place'     => get_post_meta( $post_id, TD_Post_Type::META_PREFERRED_PLACE, true ) ?: null,
 			'available_time'      => get_post_meta( $post_id, TD_Post_Type::META_AVAILABLE_TIME, true ) ?: null,
 			'available_languages' => json_decode( get_post_meta( $post_id, TD_Post_Type::META_AVAILABLE_LANGS, true ) ?: '[]', true ),
@@ -646,6 +700,12 @@ class TD_Listings {
 		$cursor = max( 0, (int) base64_decode( (string) ( $params['cursor'] ?? '' ) ) );
 
 		$meta_query = array( 'relation' => 'AND' );
+
+		// 내가 차단한 회원의 글은 목록에서 뺀다(v0.17.0).
+		$blocked = $viewer_user_id ? TD_Reports::exclude_clause( $viewer_user_id ) : null;
+		if ( $blocked ) {
+			$meta_query[] = $blocked;
+		}
 
 		if ( 'all' !== $type ) {
 			$status = sanitize_key( $params['status'] ?? 'open' );

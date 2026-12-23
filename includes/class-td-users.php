@@ -24,7 +24,8 @@ class TD_Users {
 		$password = (string) ( $fields['password'] ?? '' );
 		$country  = strtoupper( sanitize_text_field( $fields['country'] ?? '' ) );
 		$city     = sanitize_text_field( $fields['city'] ?? '' );
-		$language = sanitize_text_field( $fields['language'] ?? get_option( 'todaydeal_settings', array() )['default_language'] ?? 'ko' );
+		// 언어를 보내지 않으면 브라우저 언어로 정한다 (v0.4.3, TD_Lang_Detect).
+		$language = TD_Lang_Detect::normalize( $fields['language'] ?? '' ) ?: TD_Lang_Detect::detect();
 
 		if ( ! is_email( $email ) ) {
 			return TD_Response::error( 'VALIDATION_ERROR', '올바른 이메일 주소를 입력해주세요.', array( 'field' => 'email' ) );
@@ -94,6 +95,7 @@ class TD_Users {
 			'nickname'      => $user->display_name,
 			'country'       => get_user_meta( $user_id, self::META_COUNTRY, true ) ?: null,
 			'city'          => get_user_meta( $user_id, self::META_CITY, true ) ?: null,
+			'country_name'  => self::country_name_of( $user_id ),
 			'rating_average' => self::rating_average( $user_id ),
 			'review_count'  => (int) get_user_meta( $user_id, self::META_RATING_COUNT, true ),
 		);
@@ -114,11 +116,19 @@ class TD_Users {
 			'nickname'       => $user->display_name,
 			'country'        => get_user_meta( $user_id, self::META_COUNTRY, true ) ?: null,
 			'city'           => get_user_meta( $user_id, self::META_CITY, true ) ?: null,
+			'country_name'   => self::country_name_of( $user_id ),
+			'location_updated_at' => get_user_meta( $user_id, TD_Region::META_LOCATION_UPDATED, true ) ?: null,
 			'language'       => get_user_meta( $user_id, self::META_LANGUAGE, true ) ?: null,
 			'rating_average' => self::rating_average( $user_id ),
 			'review_count'   => (int) get_user_meta( $user_id, self::META_RATING_COUNT, true ),
 			'created_at'     => $user->user_registered,
 		);
+	}
+
+	/** 국가명(위치 확인 때 저장한 이름, 없으면 국가 코드로 변환). */
+	private static function country_name_of( $user_id ) {
+		$code = get_user_meta( $user_id, self::META_COUNTRY, true );
+		return get_user_meta( $user_id, TD_Region::META_COUNTRY_NAME, true ) ?: ( $code ? TD_Region::country_name( $code ) : null );
 	}
 
 	private static function rating_average( $user_id ) {

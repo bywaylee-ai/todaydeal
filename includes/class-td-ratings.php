@@ -111,18 +111,30 @@ class TD_Ratings {
 		return $clean;
 	}
 
+	/** 딜 종료 설문이 공개될 때도 평균을 다시 계산한다(TD_Deal_Survey::reveal). */
+	public static function recompute( $user_id ) {
+		self::recompute_user_rating( (int) $user_id );
+	}
+
+	/**
+	 * 평균 별점 = 약속 평가(td_ratings) + 딜 종료 설문의 전체 만족도(공개됨·직접 선택·정상 완료만).
+	 * 일방 완료(C1) 설문은 가중치 0.5로 들어간다.
+	 */
 	private static function recompute_user_rating( $user_id ) {
 		global $wpdb;
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
-				'SELECT AVG(rating) AS avg_rating, COUNT(*) AS cnt FROM ' . TD_DB::ratings() . ' WHERE ratee_user_id = %d',
+				'SELECT SUM(rating) AS sum_rating, COUNT(*) AS cnt FROM ' . TD_DB::ratings() . ' WHERE ratee_user_id = %d',
 				$user_id
 			)
 		);
+		list( $survey_sum, $survey_weight, $survey_count ) = TD_Deal_Survey::rating_totals( $user_id );
 
-		$count = $row ? (int) $row->cnt : 0;
+		$count  = ( $row ? (int) $row->cnt : 0 ) + $survey_count;
+		$weight = ( $row ? (int) $row->cnt : 0 ) + $survey_weight;
+		$sum    = ( $row ? (float) $row->sum_rating : 0 ) + $survey_sum;
 		update_user_meta( $user_id, TD_Users::META_RATING_COUNT, $count );
-		update_user_meta( $user_id, TD_Users::META_RATING_AVG, $count ? round( (float) $row->avg_rating, 2 ) : '' );
+		update_user_meta( $user_id, TD_Users::META_RATING_AVG, $weight > 0 ? round( $sum / $weight, 2 ) : '' );
 	}
 
 	public static function find_row( $rating_id ) {

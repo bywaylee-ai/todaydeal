@@ -1,0 +1,1116 @@
+{
+    "version": "0.6.0",
+    "note": "TodayDeal UI dictionary. Keys = visible Korean text (normalized); {0}.. = digits, {a}.. = free text; js=1 also sent to ui-i18n.js. Admin overrides live in option todaydeal_ui_i18n.",
+    "entries": {
+        "\"{a}\" 알림 삭제": {
+            "en": "Delete \"{a}\" alert",
+            "vi": "Xóa thông báo \"{a}\"",
+            "ru": "Удалить уведомление \"{a}\"",
+            "js": 1
+        },
+        "\"{a}\" 알림이 {0}-{1}-{2}까지 켜졌습니다. · Đã cập nhật.": {
+            "en": "Alert \"{a}\" is on until {0}-{1}-{2}.",
+            "vi": "\"{ Đã cập nhật.",
+            "ru": "Уведомление \"{a}\" включено до {0}-{1}-{2}.",
+            "js": 1
+        },
+        "\"{a}\" 종료일": {
+            "en": "End date for \"{a}\"",
+            "vi": "Ngày kết thúc \"{a}\"",
+            "ru": "Дата окончания \"{a}\"",
+            "js": 1
+        },
+        "(로그인)": {
+            "en": "(log in)",
+            "vi": "(đăng nhập)",
+            "ru": "(вход)"
+        },
+        "(새 창)": {
+            "en": "(New window)",
+            "vi": "(Cửa sổ mới)",
+            "ru": "(новое окно)"
+        },
+        "+ 판매 등록": {
+            "en": "+ Post listing",
+            "vi": "+ Đăng bán",
+            "ru": "+ Разместить объявление"
+        },
+        ", 안 읽은 메시지 {0}개": {
+            "en": ", {0} unread messages",
+            "vi": ", {0} tin nhắn chưa đọc",
+            "ru": ", непрочитанных: {0}",
+            "js": 1
+        },
+        "TodayDeal 거래글": {
+            "en": "TodayDeal Listing",
+            "vi": "Tin đăng TodayDeal",
+            "ru": "Объявление TodayDeal"
+        },
+        "TodayDeal 거래글 목록": {
+            "en": "TodayDeal Listings",
+            "vi": "Danh sách tin đăng",
+            "ru": "Список объявлений TodayDeal"
+        },
+        "{0}-{1}-{2} {3}:{4} 베트남 표준시 (UTC+{5})": {
+            "en": "{0}-{1}-{2} {3}:{4} Vietnam Standard Time (UTC+{5})",
+            "vi": "{0}-{1}-{2} {3}:{4} Giờ chuẩn Việt Nam (UTC+{5})",
+            "ru": "{0}-{1}-{2} {3}:{4} Вьетнамское время (UTC+{5})"
+        },
+        "{0}개 안 읽음": {
+            "en": "{0} unread",
+            "vi": "{0} chưa đọc",
+            "ru": "{0} непрочитанных",
+            "js": 1
+        },
+        "{0}개월 전": {
+            "en": "{0}mo ago",
+            "vi": "{0} tháng trước",
+            "ru": "{0} мес. назад"
+        },
+        "{0}건": {
+            "en": "{0} items",
+            "vi": "{0} tin",
+            "ru": "{0} шт."
+        },
+        "{0}년 전": {
+            "en": "{0}y ago",
+            "vi": "{0} năm trước",
+            "ru": "{0} г. назад"
+        },
+        "{0}분 전": {
+            "en": "{0}m ago",
+            "vi": "{0} phút trước",
+            "ru": "{0} мин. назад"
+        },
+        "{0}시간 전": {
+            "en": "{0}h ago",
+            "vi": "{0} giờ trước",
+            "ru": "{0} ч. назад"
+        },
+        "{0}열": {
+            "en": "{0} columns",
+            "vi": "{0} cột",
+            "ru": "{0} колонок"
+        },
+        "{0}일": {
+            "en": "{0} days",
+            "vi": "{0} ngày",
+            "ru": "{0} дн."
+        },
+        "{0}일 전": {
+            "en": "{0}d ago",
+            "vi": "{0} ngày trước",
+            "ru": "{0} дн. назад"
+        },
+        "{0}주 전": {
+            "en": "{0}w ago",
+            "vi": "{0} tuần trước",
+            "ru": "{0} нед. назад"
+        },
+        "{0}행당 열 수 · Số cột": {
+            "en": "{ Columns per row",
+            "vi": "Số cột mỗi hàng",
+            "ru": "{ Колонок в строке"
+        },
+        "{a}님의 제안 · 상대 확인 대기 · Đang chờ xác nhận": {
+            "en": "{a}'s proposal · Awaiting confirmation",
+            "vi": "{ Đang chờ xác nhận",
+            "ru": "{ Предложение от {a} · Ожидание подтверждения",
+            "js": 1
+        },
+        "✅ 구매자님이 확정! 거래 예약 확정 · Đặt lịch hoàn tất!": {
+            "en": "✅ Buyer confirmed! Appointment booked!",
+            "vi": "✅ Đặt lịch hoàn tất!",
+            "ru": "✅ Покупатель подтвердил! Встреча назначена!",
+            "js": 1
+        },
+        "✅ 판매자님이 확정! 거래 예약 확정 · Đặt lịch hoàn tất!": {
+            "en": "✅ Seller confirmed! Appointment booked!",
+            "vi": "✅ Đặt lịch hoàn tất!",
+            "ru": "✅ Продавец подтвердил! Встреча назначена!",
+            "js": 1
+        },
+        "✓ 복사됨 · Đã sao chép": {
+            "en": "✓ Copied",
+            "vi": "✓ Đã sao chép",
+            "ru": "✓ Скопировано",
+            "js": 1
+        },
+        "가격 낮은순 · Giá thấp": {
+            "en": "Price: low to high",
+            "vi": "Giá thấp",
+            "ru": "Сначала дешевле"
+        },
+        "가격 높은순 · Giá cao": {
+            "en": "Price: high to low",
+            "vi": "Giá cao",
+            "ru": "Сначала дороже"
+        },
+        "가격 협의": {
+            "en": "Negotiable",
+            "vi": "Có thương lượng",
+            "ru": "Цена договорная"
+        },
+        "가능 시간": {
+            "en": "Available time",
+            "vi": "Thời gian",
+            "ru": "Время"
+        },
+        "가능 시간 · Thời gian": {
+            "en": "Available time",
+            "vi": "Thời gian",
+            "ru": "Время"
+        },
+        "가전제품": {
+            "en": "Electronics",
+            "vi": "Đồ gia dụng",
+            "ru": "Бытовая техника"
+        },
+        "개 켜짐": {
+            "en": "active",
+            "vi": "đang bật",
+            "ru": "активно"
+        },
+        "거래 금액 · Giá": {
+            "en": "Price",
+            "vi": "Giá",
+            "ru": "Цена"
+        },
+        "거래 대화": {
+            "en": "Trade chat",
+            "vi": "Trò chuyện",
+            "ru": "Чат по сделке"
+        },
+        "거래 대화 {0}개, 안 읽은 메시지 {1}개": {
+            "en": "{0} chats, {1} unread messages",
+            "vi": "{0} cuộc trò chuyện, {1} tin nhắn chưa đọc",
+            "ru": "Чатов: {0}, непрочитанных: {1}",
+            "js": 1
+        },
+        "거래 대화 · Trò chuyện": {
+            "en": "Transaction chat",
+            "vi": "Trò chuyện",
+            "ru": "Чат по сделке",
+            "js": 1
+        },
+        "거래 대화가 시작되었습니다.": {
+            "en": "Transaction chat has started.",
+            "vi": "Cuộc trò chuyện giao dịch đã bắt đầu.",
+            "ru": "Чат по сделке начат.",
+            "js": 1
+        },
+        "거래 약속은 TodayDeal 앱에서 할 수 있습니다.": {
+            "en": "Schedule meetups on the TodayDeal app.",
+            "vi": "Hẹn giao dịch trên ứng dụng TodayDeal.",
+            "ru": "Договориться о сделке можно в приложении TodayDeal."
+        },
+        "거래 예약 확정 · Đã xác nhận đặt lịch": {
+            "en": "Meetup confirmed",
+            "vi": "Đã xác nhận đặt lịch",
+            "ru": "Встреча подтверждена",
+            "js": 1
+        },
+        "거래 완료 · Giao dịch hoàn tất": {
+            "en": "Trade completed",
+            "vi": "Giao dịch hoàn tất",
+            "ru": "Сделка завершена",
+            "js": 1
+        },
+        "거래 완료 · Hoàn tất": {
+            "en": "Complete trade",
+            "vi": "Hoàn tất",
+            "ru": "Завершить сделку",
+            "js": 1
+        },
+        "거래 위치": {
+            "en": "Transaction area",
+            "vi": "Khu vực giao dịch",
+            "ru": "Место сделки"
+        },
+        "거래 유형 · Loại tin": {
+            "en": "Listing type",
+            "vi": "Loại tin",
+            "ru": "Тип объявления"
+        },
+        "거래 종료(완료/취소) 후에 나가기할 수 있습니다.": {
+            "en": "You can leave only after the transaction ends (complete/cancel).",
+            "vi": "Chỉ có thể rời đi sau khi giao dịch kết thúc (hoàn tất/hủy).",
+            "ru": "Выйти можно только после завершения или отмены сделки.",
+            "js": 1
+        },
+        "거래 종료됨 · Giao dịch đã kết thúc": {
+            "en": "Trade ended",
+            "vi": "Giao dịch đã kết thúc",
+            "ru": "Сделка закрыта",
+            "js": 1
+        },
+        "거래 취소 · Hủy": {
+            "en": "Cancel trade",
+            "vi": "Hủy",
+            "ru": "Отменить сделку",
+            "js": 1
+        },
+        "거래 취소됨 · Giao dịch đã hủy": {
+            "en": "Trade cancelled",
+            "vi": "Giao dịch đã hủy",
+            "ru": "Сделка отменена",
+            "js": 1
+        },
+        "거래가 종료되어 거래 진행이 불가합니다. · Giao dịch đã kết thúc.": {
+            "en": "This trade has ended and cannot proceed.",
+            "vi": "Giao dịch đã kết thúc.",
+            "ru": "Сделка завершена, продолжение невозможно.",
+            "js": 1
+        },
+        "거래가 종료되어 메시지를 보낼 수 없습니다. · Giao dịch đã kết thúc.": {
+            "en": "This trade has ended. You cannot send messages.",
+            "vi": "Giao dịch đã kết thúc.",
+            "ru": "Сделка завершена, отправка сообщений недоступна.",
+            "js": 1
+        },
+        "거래가 종료된 글에는 대화를 시작할 수 없습니다.": {
+            "en": "Cannot start a chat on a closed listing.",
+            "vi": "Không thể trò chuyện với tin đăng đã kết thúc.",
+            "ru": "Нельзя начать чат по завершённому объявлению.",
+            "js": 1
+        },
+        "거래글 {0}건": {
+            "en": "Listings: {0}",
+            "vi": "Tin đăng: {0}",
+            "ru": "Объявлений: {0}"
+        },
+        "거래를 완료하시겠습니까?": {
+            "en": "Do you want to complete this trade?",
+            "vi": "Bạn có muốn hoàn tất giao dịch?",
+            "ru": "Завершить сделку?",
+            "js": 1
+        },
+        "거래를 취소하시겠습니까?": {
+            "en": "Do you want to cancel this trade?",
+            "vi": "Bạn có muốn hủy giao dịch?",
+            "ru": "Отменить сделку?",
+            "js": 1
+        },
+        "거래시간이 지난 후 완료할 수 있습니다.": {
+            "en": "Can be completed after the scheduled time has passed.",
+            "vi": "Có thể hoàn tất sau thời gian giao dịch.",
+            "ru": "Завершить можно после времени встречи.",
+            "js": 1
+        },
+        "거래하기 · Deal": {
+            "en": "Deal",
+            "vi": "Giao dịch",
+            "ru": "Сделка"
+        },
+        "거의 새것": {
+            "en": "Like New",
+            "vi": "Gần như mới",
+            "ru": "Почти новое"
+        },
+        "검색": {
+            "en": "Search",
+            "vi": "Tìm",
+            "ru": "Поиск"
+        },
+        "검색어 · Từ khóa": {
+            "en": "Keyword",
+            "vi": "Từ khóa",
+            "ru": "Ключевое слово"
+        },
+        "골프용품": {
+            "en": "Golf equipment",
+            "vi": "Dụng cụ golf",
+            "ru": "Товары для гольфа"
+        },
+        "구글맵에서 보기 (새 창)": {
+            "en": "View on Google Maps (new window)",
+            "vi": "Xem trên Google Maps (cửa sổ mới)",
+            "ru": "Открыть в Google Maps (новое окно)"
+        },
+        "구매완료": {
+            "en": "Purchased",
+            "vi": "Đã mua",
+            "ru": "Куплено"
+        },
+        "구매자": {
+            "en": "Buyer",
+            "vi": "Người mua",
+            "ru": "Покупатель",
+            "js": 1
+        },
+        "구하는 중": {
+            "en": "Wanted",
+            "vi": "Đang tìm mua",
+            "ru": "Ищу"
+        },
+        "구해요": {
+            "en": "Wanted",
+            "vi": "Tìm mua",
+            "ru": "Куплю"
+        },
+        "구해요 · Cần mua": {
+            "en": "Buying",
+            "vi": "Cần mua",
+            "ru": "Куплю"
+        },
+        "기간 만료": {
+            "en": "Expired",
+            "vi": "Hết hạn",
+            "ru": "Истёк срок"
+        },
+        "기간 변경": {
+            "en": "Change period",
+            "vi": "Đổi thời hạn",
+            "ru": "Изменить срок",
+            "js": 1
+        },
+        "기존 알림 기간을 변경했습니다. {0}-{1}-{2}까지 \"{a}\" 거래글이 올라오면 이메일로 알려드려요. · Đã bật thông báo.": {
+            "en": "Alert period updated. We'll email you when a \"{a}\" listing appears, until {0}-{1}-{2}.",
+            "vi": "Đã bật thông báo.",
+            "ru": "Срок уведомления изменён. До {0}-{1}-{2} мы сообщим на email о новых объявлениях \"{a}\".",
+            "js": 1
+        },
+        "나": {
+            "en": "Me",
+            "vi": "Tôi",
+            "ru": "Я",
+            "js": 1
+        },
+        "나:": {
+            "en": "Me:",
+            "vi": "Tôi:",
+            "ru": "Я:",
+            "js": 1
+        },
+        "나가기 · Thoát": {
+            "en": "Leave",
+            "vi": "Thoát",
+            "ru": "Выйти",
+            "js": 1
+        },
+        "내 계정에서 전체 관리 →": {
+            "en": "Manage all in my account →",
+            "vi": "Quản lý tất cả trong tài khoản →",
+            "ru": "Управлять всеми в аккаунте →"
+        },
+        "내 알림": {
+            "en": "My alerts",
+            "vi": "Thông báo của tôi",
+            "ru": "Мои уведомления"
+        },
+        "노트북": {
+            "en": "Laptops",
+            "vi": "Laptop",
+            "ru": "Ноутбуки"
+        },
+        "다시 켜기": {
+            "en": "Turn on again",
+            "vi": "Bật lại",
+            "ru": "Включить снова",
+            "js": 1
+        },
+        "다음 사진 · Ảnh sau": {
+            "en": "Next photo",
+            "vi": "Ảnh sau",
+            "ru": "Следующее фото"
+        },
+        "닫기 · Đóng": {
+            "en": "Close",
+            "vi": "Đóng",
+            "ru": "Закрыть",
+            "js": 1
+        },
+        "대화 목록 · Danh sách": {
+            "en": "Conversation list",
+            "vi": "Danh sách",
+            "ru": "Список чатов"
+        },
+        "대화방을 여는 중… · Đang mở…": {
+            "en": "Opening chat room…",
+            "vi": "Đang mở…",
+            "ru": "Открытие чата…",
+            "js": 1
+        },
+        "등록": {
+            "en": "Post",
+            "vi": "Đăng",
+            "ru": "Опубликовать"
+        },
+        "로그인 후 작성자와 대화할 수 있습니다.": {
+            "en": "Log in to chat with the seller.",
+            "vi": "Đăng nhập để trò chuyện với người đăng.",
+            "ru": "Войдите, чтобы написать продавцу."
+        },
+        "로그인이 필요합니다.": {
+            "en": "Login required.",
+            "vi": "Cần đăng nhập.",
+            "ru": "Необходимо войти.",
+            "js": 1
+        },
+        "로그인하면 알림을 설정할 수 있습니다.": {
+            "en": "Log in to set up notifications.",
+            "vi": "Đăng nhập để nhận thông báo.",
+            "ru": "Войдите, чтобы настроить уведомления."
+        },
+        "리뷰": {
+            "en": "Review",
+            "vi": "Đánh giá",
+            "ru": "Отзывы"
+        },
+        "링크 복사 · Sao chép liên kết": {
+            "en": "Copy link",
+            "vi": "Sao chép liên kết",
+            "ru": "Копировать ссылку"
+        },
+        "만료일": {
+            "en": "Expiry date",
+            "vi": "Hết hạn",
+            "ru": "Дата истечения"
+        },
+        "메시지 · Tin nhắn": {
+            "en": "Message",
+            "vi": "Tin nhắn",
+            "ru": "Сообщение"
+        },
+        "메시지 입력 · Nhập tin nhắn": {
+            "en": "Enter message",
+            "vi": "Nhập tin nhắn",
+            "ru": "Введите сообщение"
+        },
+        "메시지는 {0}~{1}자로 입력해주세요.": {
+            "en": "Message must be {0}–{1} characters.",
+            "vi": "Tin nhắn phải từ {0} đến {1} ký tự.",
+            "ru": "Сообщение должно содержать от {0} до {1} символов.",
+            "js": 1
+        },
+        "메시지를 입력하세요 · Nhập tin nhắn": {
+            "en": "Enter your message",
+            "vi": "Nhập tin nhắn",
+            "ru": "Введите сообщение"
+        },
+        "메시지를 저장할 수 없습니다.": {
+            "en": "Unable to save message.",
+            "vi": "Không thể lưu tin nhắn.",
+            "ru": "Не удалось сохранить сообщение.",
+            "js": 1
+        },
+        "물건을 받기 전에 선입금하지 마세요.": {
+            "en": "Do not transfer payment before receiving the item.",
+            "vi": "Không chuyển tiền trước khi nhận hàng.",
+            "ru": "Не переводите деньги до получения товара."
+        },
+        "물품 상태": {
+            "en": "Condition",
+            "vi": "Tình trạng",
+            "ru": "Состояние"
+        },
+        "받은 메시지가 없습니다.": {
+            "en": "No messages yet.",
+            "vi": "Chưa có tin nhắn.",
+            "ru": "Сообщений нет.",
+            "js": 1
+        },
+        "받은 알림 {0}건": {
+            "en": "Alerts sent: {0}",
+            "vi": "Đã nhận: {0}",
+            "ru": "Получено: {0}",
+            "js": 1
+        },
+        "방금 전": {
+            "en": "Just now",
+            "vi": "Vừa xong",
+            "ru": "Только что"
+        },
+        "베트남 표준시 (UTC+{0})": {
+            "en": "Vietnam Standard Time (UTC+{0})",
+            "vi": "Giờ chuẩn Việt Nam (UTC+{0})",
+            "ru": "Вьетнамское время (UTC+{0})"
+        },
+        "변경하기 · Sửa": {
+            "en": "Edit",
+            "vi": "Sửa",
+            "ru": "Изменить",
+            "js": 1
+        },
+        "본인 거래글에는 대화를 시작할 수 없습니다.": {
+            "en": "You cannot start a chat on your own listing.",
+            "vi": "Không thể trò chuyện với tin đăng của chính bạn.",
+            "ru": "Нельзя начать чат по собственному объявлению.",
+            "js": 1
+        },
+        "불러오는 중… · Đang tải…": {
+            "en": "Loading…",
+            "vi": "Đang tải…",
+            "ru": "Загрузка…",
+            "js": 1
+        },
+        "비밀번호·인증번호 등 개인정보를 알려 주지 마세요.": {
+            "en": "Do not share personal information such as passwords or verification codes.",
+            "vi": "Không chia sẻ mật khẩu hoặc mã xác thực.",
+            "ru": "Не сообщайте пароли, коды подтверждения и другие личные данные."
+        },
+        "비슷한 매물": {
+            "en": "Similar listings",
+            "vi": "Tin đăng tương tự",
+            "ru": "Похожие объявления"
+        },
+        "비슷한 물건이 있나요?": {
+            "en": "Do you have a similar item?",
+            "vi": "Bạn có sản phẩm tương tự?",
+            "ru": "Есть похожий товар?"
+        },
+        "사람이 많은 공공장소에서 직접 만나 물건을 확인한 뒤 거래하세요.": {
+            "en": "Meet in a busy public place and inspect the item before paying.",
+            "vi": "Gặp trực tiếp ở nơi công cộng và kiểm tra hàng trước khi trả tiền.",
+            "ru": "Встречайтесь в людном месте и проверяйте товар перед оплатой."
+        },
+        "사용 기간": {
+            "en": "Usage period",
+            "vi": "Thời gian sử dụng",
+            "ru": "Срок использования"
+        },
+        "사용감 있음": {
+            "en": "Signs of Use",
+            "vi": "Có dấu hiệu sử dụng",
+            "ru": "Есть следы использования"
+        },
+        "사진 {0} / {1}": {
+            "en": "Photo {0} / {1}",
+            "vi": "Ảnh {0} / {1}",
+            "ru": "Фото {0} / {1}"
+        },
+        "삭제": {
+            "en": "Delete",
+            "vi": "Xóa",
+            "ru": "Удалить",
+            "js": 1
+        },
+        "삭제됨": {
+            "en": "Deleted",
+            "vi": "Đã xóa",
+            "ru": "Удалено"
+        },
+        "상대방": {
+            "en": "Other party",
+            "vi": "Bên kia",
+            "ru": "Собеседник",
+            "js": 1
+        },
+        "상대방이 제안한 조건입니다. · Điều kiện bên kia đề xuất.": {
+            "en": "These are the conditions proposed by the other party.",
+            "vi": "Điều kiện bên kia đề xuất.",
+            "ru": "Условия, предложенные другой стороной.",
+            "js": 1
+        },
+        "상세 설명": {
+            "en": "Description",
+            "vi": "Mô tả chi tiết",
+            "ru": "Подробное описание"
+        },
+        "상세 정보": {
+            "en": "Details",
+            "vi": "Thông số chi tiết",
+            "ru": "Характеристики"
+        },
+        "상태 좋음": {
+            "en": "Good Condition",
+            "vi": "Tình trạng tốt",
+            "ru": "Хорошее состояние"
+        },
+        "상품 고유명": {
+            "en": "Product Name",
+            "vi": "Tên sản phẩm",
+            "ru": "Название товара"
+        },
+        "상품 사진 · Ảnh sản phẩm": {
+            "en": "Product photos",
+            "vi": "Ảnh sản phẩm",
+            "ru": "Фото товара"
+        },
+        "상품 사진 크게 보기 · Xem ảnh sản phẩm lớn": {
+            "en": "View product photos enlarged",
+            "vi": "Xem ảnh sản phẩm lớn",
+            "ru": "Просмотр фото товара"
+        },
+        "새 거래 대화가 시작되었습니다.": {
+            "en": "A new transaction chat has started.",
+            "vi": "Cuộc trò chuyện giao dịch mới đã bắt đầu.",
+            "ru": "Начат новый чат по сделке.",
+            "js": 1
+        },
+        "선호 장소": {
+            "en": "Preferred Meeting Place",
+            "vi": "Nơi giao dịch",
+            "ru": "Место встречи"
+        },
+        "수량": {
+            "en": "Quantity",
+            "vi": "Số lượng",
+            "ru": "Количество"
+        },
+        "숨김": {
+            "en": "Hidden",
+            "vi": "Đã ẩn",
+            "ru": "Скрыто"
+        },
+        "시간과 장소를 입력해주세요. · Nhập thời gian và nơi gặp.": {
+            "en": "Please enter the time and place.",
+            "vi": "Nhập thời gian và nơi gặp.",
+            "ru": "Укажите время и место встречи.",
+            "js": 1
+        },
+        "아니오 · Không": {
+            "en": "No",
+            "vi": "Không",
+            "ru": "Нет"
+        },
+        "아직 대화가 없습니다. · Chưa có cuộc trò chuyện.": {
+            "en": "No conversations yet.",
+            "vi": "Chưa có cuộc trò chuyện.",
+            "ru": "Чатов пока нет.",
+            "js": 1
+        },
+        "아직 설정한 알림이 없습니다. · Chưa có thông báo.": {
+            "en": "No alerts set yet.",
+            "vi": "Chưa có thông báo.",
+            "ru": "Уведомления ещё не настроены.",
+            "js": 1
+        },
+        "안전 거래 팁": {
+            "en": "Safe trading tips",
+            "vi": "Mẹo giao dịch an toàn",
+            "ru": "Советы по безопасной сделке"
+        },
+        "알 수 없는 동작입니다.": {
+            "en": "Unknown action.",
+            "vi": "Thao tác không xác định.",
+            "ru": "Неизвестное действие.",
+            "js": 1
+        },
+        "알림 기간": {
+            "en": "Alert period",
+            "vi": "Thời hạn",
+            "ru": "Срок уведомлений"
+        },
+        "알림 받기": {
+            "en": "Get alerts",
+            "vi": "Nhận thông báo",
+            "ru": "Получать уведомления"
+        },
+        "알림 받을 키워드를 입력해주세요.": {
+            "en": "Please enter a keyword to receive alerts for.",
+            "vi": "Vui lòng nhập từ khóa nhận thông báo.",
+            "ru": "Введите ключевое слово для уведомлений.",
+            "js": 1
+        },
+        "알림 종료일은 오늘부터 {0}일 이내로 선택해주세요.": {
+            "en": "Please select an alert end date within {0} days from today.",
+            "vi": "Chọn ngày kết thúc trong vòng {0} ngày kể từ hôm nay.",
+            "ru": "Выберите дату окончания уведомления в течение {0} дней с сегодня.",
+            "js": 1
+        },
+        "알림은 최대 {0}개까지 설정할 수 있습니다. 기존 알림을 삭제해주세요.": {
+            "en": "You can set up to {0} alerts. Please delete an existing one.",
+            "vi": "Tối đa {0} thông báo. Hãy xóa thông báo cũ.",
+            "ru": "Можно настроить не более {0} уведомлений. Удалите старые.",
+            "js": 1
+        },
+        "알림을 찾을 수 없습니다.": {
+            "en": "Alert not found.",
+            "vi": "Không tìm thấy thông báo.",
+            "ru": "Уведомление не найдено.",
+            "js": 1
+        },
+        "알림이 설정되었습니다. {0}-{1}-{2}까지 \"{a}\" 거래글이 올라오면 이메일로 알려드려요. · Đã bật thông báo.": {
+            "en": "Alert set. We'll email you when a \"{a}\" listing appears, until {0}-{1}-{2}.",
+            "vi": "Đã bật thông báo.",
+            "ru": "Уведомление включено. До {0}-{1}-{2} мы сообщим на email о новых объявлениях \"{a}\".",
+            "js": 1
+        },
+        "약속 시간 · Thời gian": {
+            "en": "Meetup time",
+            "vi": "Thời gian",
+            "ru": "Время встречи",
+            "js": 1
+        },
+        "약속 시간 형식이 올바르지 않습니다. (YYYY-MM-DDTHH:MM)": {
+            "en": "Invalid time format. (YYYY-MM-DDTHH:MM)",
+            "vi": "Định dạng thời gian không hợp lệ. (YYYY-MM-DDTHH:MM)",
+            "ru": "Неверный формат времени. (YYYY-MM-DDTHH:MM)",
+            "js": 1
+        },
+        "약속 시간은 현재보다 이후여야 합니다.": {
+            "en": "Appointment time must be in the future.",
+            "vi": "Thời gian hẹn phải sau thời điểm hiện tại.",
+            "ru": "Время встречи должно быть в будущем.",
+            "js": 1
+        },
+        "약속 잡기 · Đặt lịch": {
+            "en": "Schedule meetup",
+            "vi": "Đặt lịch",
+            "ru": "Назначить встречу",
+            "js": 1
+        },
+        "약속 장소 · Nơi gặp": {
+            "en": "Meetup place",
+            "vi": "Nơi gặp",
+            "ru": "Место встречи",
+            "js": 1
+        },
+        "약속 장소를 입력해주세요.": {
+            "en": "Please enter a meeting location.",
+            "vi": "Vui lòng nhập nơi gặp.",
+            "ru": "Укажите место встречи.",
+            "js": 1
+        },
+        "열": {
+            "en": "Columns",
+            "vi": "Cột",
+            "ru": "Колонки"
+        },
+        "예 · Có": {
+            "en": "Yes",
+            "vi": "Có",
+            "ru": "Да"
+        },
+        "예: 아이폰 {0} · VD: iPhone {1}": {
+            "en": "e.g. iPhone {0}",
+            "vi": "VD: iPhone {1}",
+            "ru": "Пример: iPhone {0}"
+        },
+        "예: 중앙공원 정문 · Ví dụ: Cổng chính": {
+            "en": "e.g. Main gate of Central Park",
+            "vi": "Ví dụ: Cổng chính",
+            "ru": "Пример: главный вход в центральный парк",
+            "js": 1
+        },
+        "예약 확정된 거래만 완료할 수 있습니다.": {
+            "en": "Only confirmed transactions can be completed.",
+            "vi": "Chỉ có thể hoàn tất giao dịch đã xác nhận đặt lịch.",
+            "ru": "Завершить можно только подтверждённую сделку.",
+            "js": 1
+        },
+        "예약중": {
+            "en": "Reserved",
+            "vi": "Đã đặt",
+            "ru": "Забронировано"
+        },
+        "오토바이": {
+            "en": "Motorcycles",
+            "vi": "Xe máy",
+            "ru": "Мотоциклы"
+        },
+        "요청에 실패했습니다.": {
+            "en": "Request failed.",
+            "vi": "Yêu cầu thất bại.",
+            "ru": "Запрос не выполнен.",
+            "js": 1
+        },
+        "원하는 제품 알림": {
+            "en": "Wanted item alerts",
+            "vi": "Báo khi có hàng",
+            "ru": "Уведомления о товарах"
+        },
+        "원하는 제품 알림 · Báo khi có hàng": {
+            "en": "Wanted item alerts",
+            "vi": "Báo khi có hàng",
+            "ru": "Уведомления о товарах",
+            "js": 1
+        },
+        "위치 · Khu vực": {
+            "en": "Location",
+            "vi": "Khu vực",
+            "ru": "Место"
+        },
+        "위치:": {
+            "en": "Location:",
+            "vi": "Vị trí:",
+            "ru": "Местоположение:"
+        },
+        "이 거래에서 나가시겠습니까? 방을 종료합니다.": {
+            "en": "Do you want to leave this trade? The chat room will be closed.",
+            "vi": "Bạn có muốn rời giao dịch này? Phòng sẽ được đóng.",
+            "ru": "Выйти из этой сделки? Чат будет закрыт.",
+            "js": 1
+        },
+        "이 채팅방의 참여자만 접근할 수 있습니다.": {
+            "en": "Only participants can access this chat room.",
+            "vi": "Chỉ người tham gia mới có thể truy cập phòng này.",
+            "ru": "Доступ только для участников чата.",
+            "js": 1
+        },
+        "이전 사진 · Ảnh trước": {
+            "en": "Previous photo",
+            "vi": "Ảnh trước",
+            "ru": "Предыдущее фото"
+        },
+        "자전거": {
+            "en": "Bicycles",
+            "vi": "Xe đạp",
+            "ru": "Велосипеды"
+        },
+        "작성중": {
+            "en": "Draft",
+            "vi": "Bản nháp",
+            "ru": "Черновик"
+        },
+        "저장 중… · Đang lưu…": {
+            "en": "Saving…",
+            "vi": "Đang lưu…",
+            "ru": "Сохранение…",
+            "js": 1
+        },
+        "전송 · Gửi": {
+            "en": "Send",
+            "vi": "Gửi",
+            "ru": "Отправить"
+        },
+        "전체 · Toàn quốc": {
+            "en": "Nationwide",
+            "vi": "Toàn quốc",
+            "ru": "Вся страна",
+            "js": 1
+        },
+        "전체 · Tất cả": {
+            "en": "All",
+            "vi": "Tất cả",
+            "ru": "Все"
+        },
+        "전체 지역 · Toàn quốc": {
+            "en": "All regions",
+            "vi": "Toàn quốc",
+            "ru": "Вся страна"
+        },
+        "정렬": {
+            "en": "Sort",
+            "vi": "Sắp xếp",
+            "ru": "Сортировать"
+        },
+        "정렬 · Sắp xếp": {
+            "en": "Sort",
+            "vi": "Sắp xếp",
+            "ru": "Сортировка"
+        },
+        "조건에 맞는 거래글이 없습니다.": {
+            "en": "No listings match your criteria.",
+            "vi": "Không có tin đăng phù hợp.",
+            "ru": "Нет подходящих объявлений."
+        },
+        "종료됨 · Đã tắt ({0}-{1}-{2})": {
+            "en": "Ended ({0}-{1}-{2})",
+            "vi": "Đã tắt ({0}-{1}-{2})",
+            "ru": "Отключено ({0}-{1}-{2})",
+            "js": 1
+        },
+        "종료일": {
+            "en": "End date",
+            "vi": "Đến ngày",
+            "ru": "До"
+        },
+        "종료일은 오늘부터 {0}일 이내로 선택해주세요.": {
+            "en": "Please select an end date within {0} days from today.",
+            "vi": "Chọn ngày kết thúc trong vòng {0} ngày kể từ hôm nay.",
+            "ru": "Выберите дату окончания в течение {0} дней с сегодня.",
+            "js": 1
+        },
+        "지도 보기": {
+            "en": "View map",
+            "vi": "Xem bản đồ",
+            "ru": "Открыть карту"
+        },
+        "지역": {
+            "en": "Region",
+            "vi": "Khu vực",
+            "ru": "Регион"
+        },
+        "지역 · Khu vực": {
+            "en": "Region",
+            "vi": "Khu vực",
+            "ru": "Регион"
+        },
+        "찾는 물건을 검색하세요 · Tìm kiếm sản phẩm": {
+            "en": "Search for items",
+            "vi": "Tìm kiếm sản phẩm",
+            "ru": "Найти товар"
+        },
+        "채팅방을 만들 수 없습니다.": {
+            "en": "Unable to create chat room.",
+            "vi": "Không thể tạo phòng trò chuyện.",
+            "ru": "Не удалось создать чат.",
+            "js": 1
+        },
+        "채팅방을 찾을 수 없습니다.": {
+            "en": "Chat room not found.",
+            "vi": "Không tìm thấy phòng trò chuyện.",
+            "ru": "Чат не найден.",
+            "js": 1
+        },
+        "최신순 · Mới nhất": {
+            "en": "Newest",
+            "vi": "Mới nhất",
+            "ru": "Сначала новые"
+        },
+        "취소할 진행 중인 거래가 없습니다.": {
+            "en": "No active transaction to cancel.",
+            "vi": "Không có giao dịch đang diễn ra để hủy.",
+            "ru": "Нет активных сделок для отмены.",
+            "js": 1
+        },
+        "카테고리": {
+            "en": "Category",
+            "vi": "Danh mục",
+            "ru": "Категория"
+        },
+        "카테고리 · Danh mục": {
+            "en": "Category",
+            "vi": "Danh mục",
+            "ru": "Категория"
+        },
+        "키워드": {
+            "en": "Keyword",
+            "vi": "Từ khóa",
+            "ru": "Ключевое слово"
+        },
+        "키워드는 {0}자 이내로 입력해주세요.": {
+            "en": "Keyword must be {0} characters or fewer.",
+            "vi": "Từ khóa tối đa {0} ký tự.",
+            "ru": "Ключевое слово не более {0} символов.",
+            "js": 1
+        },
+        "키워드를 입력해주세요. · Vui lòng nhập từ khóa.": {
+            "en": "Please enter a keyword.",
+            "vi": "Vui lòng nhập từ khóa.",
+            "ru": "Введите ключевое слово.",
+            "js": 1
+        },
+        "키워드에 맞는 거래글이 등록되면 이메일로 알려드려요. 종료일이 지나면 알림은 자동으로 꺼집니다.": {
+            "en": "We'll email you when a listing matching your keyword is posted. Alerts turn off automatically after the end date.",
+            "vi": "Chúng tôi sẽ thông báo qua email khi có bài đăng phù hợp với từ khóa. Thông báo sẽ tự động tắt sau ngày kết thúc.",
+            "ru": "Мы уведомим вас по email, когда появится объявление по вашему ключевому слову. После даты окончания уведомления отключатся автоматически."
+        },
+        "탈퇴한 사용자": {
+            "en": "Deleted user",
+            "vi": "Người dùng đã rời đi",
+            "ru": "Удалённый пользователь",
+            "js": 1
+        },
+        "탈퇴한 회원": {
+            "en": "Deleted member",
+            "vi": "Thành viên đã rời đi",
+            "ru": "Удалённый участник",
+            "js": 1
+        },
+        "판매 등록 · Đăng bán": {
+            "en": "List for sale",
+            "vi": "Đăng bán",
+            "ru": "Разместить объявление"
+        },
+        "판매완료": {
+            "en": "Sold",
+            "vi": "Đã bán",
+            "ru": "Продано"
+        },
+        "판매자": {
+            "en": "Seller",
+            "vi": "Người bán",
+            "ru": "Продавец",
+            "js": 1
+        },
+        "판매중": {
+            "en": "For Sale",
+            "vi": "Đang bán",
+            "ru": "Продаётся"
+        },
+        "팔아요": {
+            "en": "For sale",
+            "vi": "Bán",
+            "ru": "Продаю"
+        },
+        "팔아요 · Bán": {
+            "en": "Selling",
+            "vi": "Bán",
+            "ru": "Продаю"
+        },
+        "현재 위치": {
+            "en": "Current location",
+            "vi": "Vị trí hiện tại",
+            "ru": "Текущее местоположение"
+        },
+        "확정하기 · Xác nhận": {
+            "en": "Confirm",
+            "vi": "Xác nhận",
+            "ru": "Подтвердить",
+            "js": 1
+        },
+        "확정할 거래 제안이 없습니다.": {
+            "en": "No deal proposal to confirm.",
+            "vi": "Không có đề xuất giao dịch để xác nhận.",
+            "ru": "Нет предложений для подтверждения.",
+            "js": 1
+        },
+        "휴대폰": {
+            "en": "Mobile phones",
+            "vi": "Điện thoại",
+            "ru": "Телефоны"
+        },
+        "희망 상태": {
+            "en": "Desired Condition",
+            "vi": "Tình trạng mong muốn",
+            "ru": "Желаемое состояние"
+        },
+        "🎉 거래가 완료되었습니다 · Giao dịch hoàn tất!": {
+            "en": "🎉 Transaction complete!",
+            "vi": "🎉 Giao dịch hoàn tất!",
+            "ru": "🎉 Сделка завершена!",
+            "js": 1
+        },
+        "👋 구매자님이 나갔습니다. 거래 종료 · đã rời đi": {
+            "en": "👋 Buyer has left. Transaction ended",
+            "vi": "👋 đã rời đi",
+            "ru": "👋 Покупатель вышел. Сделка завершена",
+            "js": 1
+        },
+        "👋 판매자님이 나갔습니다. 거래 종료 · đã rời đi": {
+            "en": "👋 Seller has left. Transaction ended",
+            "vi": "👋 đã rời đi",
+            "ru": "👋 Продавец вышел. Сделка завершена",
+            "js": 1
+        },
+        "📋 구매자님이 거래를 제안했습니다 · Người mua đã đề xuất": {
+            "en": "📋 Buyer proposed a deal",
+            "vi": "📋 Người mua đã đề xuất",
+            "ru": "📋 Покупатель предложил сделку",
+            "js": 1
+        },
+        "📋 판매자님이 거래를 제안했습니다 · Người bán đã đề xuất": {
+            "en": "📋 Seller proposed a deal",
+            "vi": "📋 Người bán đã đề xuất",
+            "ru": "📋 Продавец предложил сделку",
+            "js": 1
+        },
+        "🚫 구매자님이 거래를 취소했습니다 · đã hủy giao dịch": {
+            "en": "🚫 Buyer cancelled the transaction",
+            "vi": "🚫 đã hủy giao dịch",
+            "ru": "🚫 Покупатель отменил сделку",
+            "js": 1
+        },
+        "🚫 판매자님이 거래를 취소했습니다 · đã hủy giao dịch": {
+            "en": "🚫 Seller cancelled the transaction",
+            "vi": "🚫 đã hủy giao dịch",
+            "ru": "🚫 Продавец отменил сделку",
+            "js": 1
+        },
+        "🛡️ 운영자가 거래를 완료 처리했습니다 · Quản trị viên đã xác nhận hoàn tất": {
+            "en": "🛡️ Admin marked the transaction as complete",
+            "vi": "🛡️ Quản trị viên đã xác nhận hoàn tất",
+            "ru": "🛡️ Администратор завершил сделку",
+            "js": 1
+        },
+        "🛡️ 운영자가 거래를 취소했습니다 · Quản trị viên đã hủy giao dịch": {
+            "en": "🛡️ Admin cancelled the transaction",
+            "vi": "🛡️ Quản trị viên đã hủy giao dịch",
+            "ru": "🛡️ Администратор отменил сделку",
+            "js": 1
+        }
+    }
+}

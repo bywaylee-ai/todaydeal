@@ -1,0 +1,57 @@
+/* TodayDeal 자동번역 화면 연동 CSS.
+ * 거래 채팅 패널(todaydeal)에 'AI 번역하기' 버튼과, 켜졌을 때 상대방 메시지 아래
+ * 원문과 함께 동시에 표시되는 번역 줄을 더한다. 색·타이포는 todaydeal frontend.css 의 TD 토큰을 따른다.
+ */
+@media (prefers-reduced-motion: reduce) {
+	.tdt-translate-btn { transition: none; }
+}
+
+/* --- AI 번역하기 버튼 (채팅 헤더): 칩형 고스트 (secondary · ink) --- */
+.tdt-translate-btn {
+	display: none;
+	align-self: flex-start;
+	margin: 6px 0 0;
+	padding: 5px 12px;
+	border: 1px solid var(--td-ink);
+	border-radius: 999px;
+	background: var(--td-bg);
+	color: var(--td-ink);
+	font: inherit;
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 20px;
+	cursor: pointer;
+	transition: background .15s ease, color .15s ease;
+}
+.tdt-translate-btn:hover { background: var(--td-surface-2); }
+.tdt-translate-btn:focus-visible { outline: 2px solid var(--td-focus); outline-offset: 2px; }
+.tdt-translate-btn[aria-pressed="true"] {
+	background: var(--td-ink);
+	color: #fff;
+}
+
+/* --- 상대방 메시지 아래 번역 줄: 버튼이 켜진 동안만 원문과 함께 표시 --- */
+.tdt-translation {
+	display: none;
+	align-self: flex-start;
+	margin-top: 2px;
+	max-width: min(100%, 320px);
+	padding: 6px 10px;
+	border-radius: 8px;
+	background: var(--td-surface-2);
+	border-left: 3px solid var(--td-ink);
+	color: var(--td-ink);
+	font-size: 13px;
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+.tdt-translation::before {
+	content: "번역 · Bản dịch";
+	display: block;
+	margin-bottom: 2px;
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: .01em;
+	color: var(--td-ink);
+}
+.td-chat.tdt-translating .tdt-translation { display: block; }

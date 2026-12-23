@@ -79,6 +79,7 @@ class TD_Install {
 		wp_clear_scheduled_hook( 'todaydeal_cron_auto_draft_listings' );
 		wp_clear_scheduled_hook( 'todaydeal_cron_expire_appointments' );
 		wp_clear_scheduled_hook( 'todaydeal_cron_cleanup_temp_media' );
+		wp_clear_scheduled_hook( 'todaydeal_cron_deal_tick' );
 		flush_rewrite_rules();
 	}
 
@@ -136,8 +137,35 @@ class TD_Install {
 		$ratings        = TD_DB::ratings();
 		$chat_rooms     = TD_DB::chat_rooms();
 		$chat_messages  = TD_DB::chat_messages();
+		$chat_deals     = TD_DB::chat_deals();
+		$favorites      = TD_DB::favorites();
+		$deal_surveys   = TD_DB::deal_surveys();
+		$reports        = TD_DB::reports();
+		$blocks         = TD_DB::blocks();
 
 		$sql = array();
+
+		// 딜 종료 설문 (v0.11.0, 스키마 9). 방(=딜)당 사용자 1회.
+		$sql[] = "CREATE TABLE {$deal_surveys} (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			room_id BIGINT UNSIGNED NOT NULL,
+			listing_id BIGINT UNSIGNED NOT NULL,
+			rater_user_id BIGINT UNSIGNED NOT NULL,
+			ratee_user_id BIGINT UNSIGNED NOT NULL,
+			survey_type VARCHAR(10) NOT NULL,
+			end_code VARCHAR(4) NULL,
+			reason VARCHAR(24) NULL,
+			q1 TINYINT UNSIGNED NULL,
+			q2 TINYINT UNSIGNED NULL,
+			q3 TINYINT UNSIGNED NULL,
+			touched TINYINT UNSIGNED NOT NULL DEFAULT 0,
+			weight_pct SMALLINT UNSIGNED NOT NULL DEFAULT 100,
+			revealed_at DATETIME NULL,
+			created_at DATETIME NOT NULL,
+			PRIMARY KEY  (id),
+			UNIQUE KEY room_rater (room_id, rater_user_id),
+			KEY ratee_user_id (ratee_user_id)
+		) {$charset_collate};";
 
 		$sql[] = "CREATE TABLE {$refresh_tokens} (
 			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -273,8 +301,131 @@ class TD_Install {
 			KEY room_id (room_id)
 		) {$charset_collate};";
 
+		$sql[] = "CREATE TABLE {$chat_deals} (
+			room_id BIGINT UNSIGNED NOT NULL,
+			status VARCHAR(20) NOT NULL DEFAULT 'none',
+			place TEXT NULL,
+			time_local VARCHAR(64) NULL,
+			time_gmt DATETIME NULL,
+			time_tz VARCHAR(40) NULL,
+			confirm_role VARCHAR(12) NULL,
+			confirmed_at DATETIME NULL,
+			outcome_type VARCHAR(12) NULL,
+			ended_at DATETIME NULL,
+			created_at DATETIME NOT NULL,
+			updated_at DATETIME NOT NULL,
+			PRIMARY KEY  (room_id),
+			KEY status (status)
+		) {$charset_collate};";
+
+		$sql[] = "CREATE TABLE {$favorites} (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			user_id BIGINT UNSIGNED NOT NULL,
+			object_type VARCHAR(10) NOT NULL,
+			object_id BIGINT UNSIGNED NOT NULL,
+			created_at DATETIME NOT NULL,
+			PRIMARY KEY  (id),
+			UNIQUE KEY user_object (user_id, object_type, object_id),
+			KEY object (object_type, object_id)
+		) {$charset_collate};";
+
+		// 신고 · 차단 (v0.17.0, 스키마 10).
+		$sql[] = "CREATE TABLE {$reports} (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			reporter_user_id BIGINT UNSIGNED NOT NULL,
+			target_type VARCHAR(10) NOT NULL,
+			target_id BIGINT UNSIGNED NOT NULL,
+			target_user_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+			reason VARCHAR(20) NOT NULL,
+			detail TEXT NULL,
+			snapshot LONGTEXT NULL,
+			status VARCHAR(12) NOT NULL DEFAULT 'open',
+			admin_note TEXT NULL,
+			handled_by BIGINT UNSIGNED NULL,
+			handled_at DATETIME NULL,
+			created_at DATETIME NOT NULL,
+			PRIMARY KEY  (id),
+			KEY status (status),
+			KEY target (target_type, target_id),
+			KEY target_user_id (target_user_id),
+			KEY reporter_user_id (reporter_user_id)
+		) {$charset_collate};";
+
+		$sql[] = "CREATE TABLE {$blocks} (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			user_id BIGINT UNSIGNED NOT NULL,
+			blocked_user_id BIGINT UNSIGNED NOT NULL,
+			created_at DATETIME NOT NULL,
+			PRIMARY KEY  (id),
+			UNIQUE KEY user_blocked (user_id, blocked_user_id),
+			KEY blocked_user_id (blocked_user_id)
+		) {$charset_collate};";
+
 		foreach ( $sql as $statement ) {
 			dbDelta( $statement );
+		}
+		// dbDelta는 SQLite 드롭인에서 PRIMARY KEY(room_id) 단일 키 테이블 생성을 놓칠 수 있어
+		// 있으면 그대로 두고 없으면 직접 생성한다(멱등).
+		$has_deal = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $chat_deals ) );
+		if ( ! $has_deal ) {
+			$wpdb->query( "CREATE TABLE {$chat_deals} (
+				room_id BIGINT UNSIGNED NOT NULL,
+				status VARCHAR(20) NOT NULL DEFAULT 'none',
+				place TEXT NULL,
+				time_local VARCHAR(64) NULL,
+				time_gmt DATETIME NULL,
+				time_tz VARCHAR(40) NULL,
+				confirm_role VARCHAR(12) NULL,
+				confirmed_at DATETIME NULL,
+				outcome_type VARCHAR(12) NULL,
+				ended_at DATETIME NULL,
+				created_at DATETIME NOT NULL,
+				updated_at DATETIME NOT NULL,
+				PRIMARY KEY  (room_id),
+				KEY status (status)
+			) {$charset_collate}" );
+		}
+		self::ensure_deal_columns();
+	}
+
+	/**
+	 * 딜 종료 요건(v0.11.0, 스키마 9)에 필요한 chat_deals 컬럼을 없을 때만 추가한다(멱등).
+	 * dbDelta가 SQLite 드롭인에서 이 테이블을 놓칠 수 있어 ALTER로 직접 넣는다.
+	 */
+	private static function ensure_deal_columns() {
+		global $wpdb;
+		$table   = TD_DB::chat_deals();
+		$columns = array(
+			'end_code'               => 'VARCHAR(4) NULL',   // A1, B1~B8, C1~C5
+			'end_reason'             => 'VARCHAR(24) NULL',  // 취소 사유 키
+			'ended_by'               => 'VARCHAR(12) NULL',  // owner | counterpart | system | admin
+			'fault_role'             => 'VARCHAR(12) NULL',  // 책임 기록 대상
+			'complete_role'          => 'VARCHAR(12) NULL',  // 완료를 요청한 쪽
+			'complete_requested_at'  => 'DATETIME NULL',
+			'owner_checkin_at'       => 'DATETIME NULL',
+			'counterpart_checkin_at' => 'DATETIME NULL',
+			'owner_checkin_geo'      => 'VARCHAR(40) NULL',
+			'counterpart_checkin_geo' => 'VARCHAR(40) NULL',
+			'owner_reconfirm'        => 'VARCHAR(4) NULL',   // yes | no
+			'counterpart_reconfirm'  => 'VARCHAR(4) NULL',
+			'reminder_sent_at'       => 'DATETIME NULL',
+			'noshow_reporter'        => 'VARCHAR(12) NULL',
+			'noshow_verdict'         => 'VARCHAR(12) NULL',  // pending | confirmed | presumed | disputed | cleared
+			'noshow_reported_at'     => 'DATETIME NULL',
+			'problem_role'           => 'VARCHAR(12) NULL',  // C3 문제 신고자
+			'problem_reason'         => 'VARCHAR(24) NULL',
+			'survey_reminded_at'     => 'DATETIME NULL',
+		);
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- internal table.
+		$existing = $wpdb->get_col( "SHOW COLUMNS FROM {$table}", 0 );
+		if ( ! $existing ) {
+			return;
+		}
+		foreach ( $columns as $name => $definition ) {
+			if ( ! in_array( $name, $existing, true ) ) {
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- static names/definitions, no user input.
+				$wpdb->query( "ALTER TABLE {$table} ADD COLUMN {$name} {$definition}" );
+			}
 		}
 	}
 

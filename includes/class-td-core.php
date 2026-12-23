@@ -28,12 +28,36 @@ class TD_Core {
 		add_action( 'admin_notices', array( 'TD_Admin', 'maybe_requirements_notice' ) );
 
 		TD_Cron::init();
+		TD_Deal_Lifecycle::init();
 		TD_Admin::init();
 		TD_Admin_Category_Fields::init();
 		TD_Admin_Criteria::init();
 		TD_Admin_Listing_Editor::init();
+		TD_Admin_Deal_Process::init();
+		TD_Admin_SEO_I18n::init();
+		TD_Admin_UI_I18n::init();
 		TD_Frontend_Form::init();
 		TD_Frontend_Views::init();
+		TD_Site_Chrome::init();
+		TD_Chat_Page::init();
+		TD_My_Page::init();
+		TD_Shop::init();
+		TD_Favorites::init();
+		TD_Reports::init();
+		TD_Admin_Reports::init();
+		TD_Region::init();
+		TD_Keyword_Alerts::init();
+		TD_SEO_Vars::init();
+		TD_Schema::init();
+		TD_Schema::init();
+		TD_SEO_I18n::init();
+		TD_Social_Image::init();
+		TD_Lang_Detect::init();
+		TD_Lang_URL::init();
+		TD_GlotPress::init();
+		TD_Page_I18n::init();
+		TD_UI_I18n::init();
+		TD_Lang_Switch::init();
 		TD_Chat_Toolbar::init();
 	}
 

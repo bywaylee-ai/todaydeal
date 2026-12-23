@@ -63,6 +63,8 @@ class TD_Response {
 			'MANAGER_NOT_ELIGIBLE'          => 403,
 			'MANAGER_NOT_ASSIGNED'          => 403,
 			'FORBIDDEN'                     => 403,
+			'USER_BLOCKED'                  => 403,
+			'CHAT_NOT_AVAILABLE'            => 403,
 			'LISTING_NOT_FOUND'             => 404,
 			'MEDIA_NOT_FOUND'               => 404,
 			'APPOINTMENT_NOT_FOUND'         => 404,

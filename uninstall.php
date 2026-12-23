@@ -24,6 +24,7 @@ $tables = array(
 	$wpdb->prefix . 'td_server_nonces',
 	$wpdb->prefix . 'td_chat_rooms',
 	$wpdb->prefix . 'td_chat_messages',
+	$wpdb->prefix . 'td_deal_surveys',
 );
 
 foreach ( $tables as $table ) {
@@ -45,6 +46,8 @@ $options = array(
 	'todaydeal_allowed_origins',
 	'todaydeal_postmeta_index_warning',
 	'todaydeal_delete_data_on_uninstall',
+	'todaydeal_gp_ids',      // GlotPress 프로젝트·번역 세트 id (번역 자체는 GlotPress 에 남는다)
+	'todaydeal_gp_ui_cache', // GlotPress 화면 문구 사전 캐시
 );
 foreach ( $options as $option ) {
 	delete_option( $option );

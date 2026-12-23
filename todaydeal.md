@@ -12,7 +12,7 @@
 | 대상 환경 | WordPress + WooCommerce(카테고리 taxonomy 용도) |
 | 목적 | 기존 플러그인을 모두 제거한 환경에서 TodayDeal 앱에 필요한 기능을 하나의 전용 플러그인으로 제공 |
 | 개정 사항 | 팔아요·구해요를 단일 포스트타입 `todaydeal_deal`으로 통합, 두 유형 모두 거래 약속 대상으로 확장, WooCommerce는 카테고리 taxonomy로만 사용, 카테고리 카운트는 자체 카운트 테이블로 확정, 거래글 검색 메타는 postmeta 유지로 확정, 매니저 중재·현장 점검 체크리스트 기능 추가. **1~4단계 구현 완료 및 확장 기능(카테고리별 추가 필드, 관리자 등록/수정 화면, 사용자용 프런트 등록 폼, 약속 상세주소·좌표, 예약 자동 비공개 전환, Google 로그인, 등록 화면 입력 개선(만료 일시 빠른 지정·도시/거점 선택·구글맵 위치 선택·도시 표준시), 거래 대화(채팅)·상단 툴바 채팅 아이콘·브라우저 알림, 거래 채팅 자동번역(child 플러그인 `todaydeal-auto-translate`)·사이트 다국어(GTranslate) 반영, 멀티 상품 등록(단일/멀티 토글, 순서 있는 상품 목록 저장·표시) — 자세한 구현 현황은 1.1절, 버전별 변경은 1.2절 참고.** |
-| 플러그인 버전 | 0.4.0 |
+| 플러그인 버전 | 0.9.0 |
 | 구현 상태 | 초안(설계 문서) → **구현 진행 중** (2026-11-15 기준) |
 
 ### 1.1 구현 현황
@@ -38,7 +38,11 @@
 | 로그인 후 거래 복귀 (v0.3.0) | 비로그인 사용자가 거래하기를 누르면 로그인/회원가입 화면으로 이동하고, 거래글 ID를 쿠키로 기억해 로그인 후 해당 거래글로 돌아와 대화 패널을 자동으로 연다 | 9.8 |
 | 툴바 채팅 아이콘·브라우저 알림 (v0.3.0) | 사용자·관리자 화면 공통 상단 툴바의 계정 아이콘 왼쪽에 채팅 아이콘. 배지 = 안 읽은 메시지 수, 대화 1개면 바로 이동·2개 이상이면 대화 목록. 새로고침 없이 갱신하고 상대방의 새 메시지를 브라우저 알림으로 알림 | 9.8 |
 | 거래 채팅 자동번역 (child v0.1.0) | todaydeal 수정 없이 별도 child 플러그인 `todaydeal-auto-translate`로 구현. 거래 대화 메시지가 저장되면 받는 사람의 선호 언어(`_todaydeal_language`)로 Claude(WordPress AI Client/Anthropic)가 서버에서 번역해 전용 테이블에 보관하고, 대화 API 응답에 `translated_content`를 첨부한다. 채팅 패널은 번역/원문을 클릭으로 오가며 보여준다. 사이트 전체 다국어(방문자 언어 자동감지·거래글 자동번역)는 별도로 GTranslate로 구성 | 9.9, 11 |
-| 멀티 상품 등록 (v0.4.0) | 등록 폼에 "상품 등록 방식 : 단일 상품 / 멀티 상품" 토글 추가. 멀티 모드에서는 한 거래글(`todaydeal_deal`)에 **순서 있는 상품 목록**을 저장한다(각 상품: 상품명·스펙·상품구성·상태·희망가격(VND)·상품사진 1~5장). 상품 1개로 시작하고 "＋ 상품 추가" 버튼으로 세트를 늘리며, 각 세트의 ↑↓로 표시 순서를 바꾸고 ×로 삭제한다(최소 1개 유지). 대표(첫) 상품을 최상위 필드(상품명·가격·대표사진)에 반영해 기존 카드·갤러리·목록·검색 뷰가 그대로 동작한다. 상세 페이지에는 "상품 목록" 박스로 상품을 순서 번호와 함께 나열하고(사진·스펙·구성·상태·희망가격), 사이드바 대표 가격은 상품 간 가격이 다르면 범위로 표시한다. REST API로는 `multi_items` 필드로 주고받으며 각 항목은 `name/spec/composition/condition/price/currency/media_ids` 구조다. 상품 목록은 `_todaydeal_items` post meta에 JSON으로 저장된다 | 9.1, 9.7, 19 |
+| 멀티 상품 등록 (v0.4.0) | 등록 폼에 "상품 등록 방식 : 단일 상품 / 멀티 상품" 토글 추가.멀티 모드에서는 한 거래글(`todaydeal_deal`)에 **순서 있는 상품 목록**을 저장한다(각 상품: 상품명·스펙·상품구성·상태·희망가격(VND)·상품사진 1~5장). 상품 1개로 시작하고 "＋ 상품 추가" 버튼으로 세트를 늘리며, 각 세트의 ↑↓로 표시 순서를 바꾸고 ×로 삭제한다(최소 1개 유지). 대표(첫) 상품을 최상위 필드(상품명·가격·대표사진)에 반영해 기존 카드·갤러리·목록·검색 뷰가 그대로 동작한다. 상세 페이지에는 "상품 목록" 박스로 상품을 순서 번호와 함께 나열하고(사진·스펙·구성·상태·희망가격), 사이드바 대표 가격은 상품 간 가격이 다르면 범위로 표시한다. REST API로는 `multi_items` 필드로 주고받으며 각 항목은 `name/spec/composition/condition/price/currency/media_ids` 구조다. 상품 목록은 `_todaydeal_items` post meta에 JSON으로 저장된다 | 9.1, 9.7, 19 |
+| 개인샵 (v0.7.0) | 회원 한 명을 공개 샵으로 보여 주는 페이지 `/tdshop/{아이디 슬러그}/` 추가. 샵 오너 프로필·개인 평점·소개글(주인/관리자만 수정)·거래중인 상품·거래 완료된 상품·받은 평가를 한 화면에 보여준다. 상품 상세의 판매자 프로필과 거래 대화 헤더의 상대 프로필을 누르면 열린다. 별도 저장소 없이 회원 한 명으로 생성된다 | 9.10 |
+| 딜러 목록 (v0.8.0) | 아이디 없는 `/tdshop/` 를 딜러(개인샵) 목록으로 변경. 공개 거래글을 가진 회원을 카드 그리드(사진·아이디·평점·소개글·거래 건수·지역)로 보여 주고 카드를 누르면 해당 회원의 개인샵으로 이동한다. 거래중 건수 → 최근 활동 순, 24명씩 페이지 | 9.10.1 |
+| 딜러 검색·필터 (v0.9.0) | 딜러 목록 상단에 거래 지역(도시)·키워드(닉네임/아이디/상품명/거래장소)·신뢰도 구간·정렬(최신등록순·최신거래순) 필터 추가. 카드에는 딜러별 최신 상품 최대 2건(썸네일·제목·가격·등록 경과)을 함께 표시 | 9.10.1 |
+| 즐겨찾기 (v0.10.0) | 거래글과 딜러를 하트로 담고 빼는 기능. 상품 카드·딜러 카드·딜러 카드의 상품 행·개인샵 헤더에 하트와 개수 표시, 거래글 목록과 딜러 목록 정렬에 「즐겨찾기 많은순」 추가. 저장은 `td_favorites` 테이블(스키마 8), 개수는 저장하지 않고 매번 COUNT | 9.11 |
 
 REST API 계약(엔드포인트·오류코드·응답 포맷)은 원 문서와 동일하며, 위 확장은 기존 필드에 선택 필드를 추가하거나(약속 좌표, 위치 `map_url`), 기존 API 응답에 필드를 더하는(카테고리별 추가값 `extra_fields`) 방식으로 이루어져 하위 호환을 유지한다. 예외적으로 `POST /auth/google`은 새 엔드포인트다.
 
@@ -54,6 +58,21 @@ REST API 계약(엔드포인트·오류코드·응답 포맷)은 원 문서와 �
 | 0.3.0 | 2026-10-27 ~ 10-28 | 거래 대화(9.8): 상세 페이지 "거래하기 · Deal" 버튼과 오른쪽 슬라이드 대화 패널, 채팅방·메시지 테이블(스키마 5), 대화 API(15.6), 비로그인 거래하기 → 로그인/가입 후 거래글 복귀·대화 자동 실행, 상단 툴바 채팅 아이콘(안 읽은 수 배지·대화 목록·새로고침 없는 갱신), 새 메시지 브라우저 알림. 함께 커밋된 기존 미커밋 작업: 공개 목록·상세 페이지 개편(`[todaydeal_listings]` 숏코드와 전체 폭 목록 페이지 템플릿, 카드·필터 레이아웃, `assets/css/frontend.css`), 프런트 등록 폼 접근성 개선(label·fieldset·포커스 표시) | 이 버전 커밋 |
 | 0.1.0 (child) | 2026-11-02 | 거래 채팅 자동번역 — 별도 child 플러그인 `todaydeal-auto-translate`: 메시지 저장 시 상대방 언어로 Claude 서버 번역, 번역 테이블 스키마, 대화 REST 응답 `translated_content`·조회 시 백필, 채팅 패널 번역/원문 표시. 사이트 다국어(방문자 언어 자동감지·거래글 자동번역)는 GTranslate로 별도 구성(9.9) | 이 문서 커밋 |
 | 0.4.0 | 2026-11-15 | 멀티 상품 등록(9.1): 등록 폼 단일/멀티 토글, 한 거래글 내 순서 있는 상품 목록(상품명·스펙·상품구성·상태·희망가격 VND·상품사진 1~5장) 저장(`_todaydeal_items`), 상품 추가·순서 변경(↑↓)·삭제(×), 대표(첫) 상품을 최상위 필드에 반영해 기존 뷰 하위 호환, 상세 페이지 "상품 목록" 박스·사이드바 가격 범위 표시, REST `multi_items` 필드 | 이 버전 커밋 |
+| 0.5.0 | 2026-11 | 언어별 주소(`/vi/`, `/en/`, `/ru/` 접두와 hreflang, 사이트맵 언어 주소)와 화면 문구 번역. 거래글 내용 서버 번역(2단계) 시작 | 이 버전 커밋 |
+| 0.6.0 | 2026-12 | 모든 언어로 번역된 페이지·글 주소(`TD_Page_I18n`, 3단계), 화면 문구 사전 번역(`TD_UI_I18n`, 4단계), 언어 선택 버튼(`TD_Lang_Switch`). 거래 대화 툴바 보강 | 이 버전 커밋 |
+| 0.7.0 | 2026-12-11 | **개인샵(9.10)**: `/tdshop/{아이디 슬러그}/` 공개 샵 페이지 — 샵 오너 프로필·개인 평점·받은 평가·소개글(주인/관리자 수정 폼)·거래중인 상품·거래 완료된 상품. 라우팅용 페이지 `tdshop` 1개 + 리라이트 규칙(버전 가드 재적재). 상품 상세 판매자 카드·"샵 보기" 버튼과 거래 대화 헤더 상대 프로필이 샵 주소로 링크(대화 API `other_user.shop_url` 추가). 디자인 시스템 7.11 개인샵 컴포넌트 추가 | 이 버전 커밋 |
+| 0.7.1 | 2026-12-11 | 개인샵 주소를 숫자 ID → **아이디 슬러그 기본**으로 변경(숫자 ID·로그인 아이디도 호환). 대화 헤더 링크가 서버가 내려준 `shop_url`을 사용하도록 수정 | 이 버전 커밋 |
+| 0.8.0 | 2026-12-11 | `/tdshop/` 를 **딜러(개인샵) 목록** 카드 화면으로 추가(딜러 카운트·집계 SQL·24명씩 페이지). 기존의 “/tdshop/ → 내 샵 리다이렉트”는 제거하고, 로그인 시 목록 헤더에 「내 샵」 버튼 제공 | 이 버전 커밋 |
+| 0.9.0 | 2026-12-11 | 딜러 목록에 **검색·필터**(거래 지역·키워드·신뢰도 구간·정렬) 추가, 카드에 **딜러별 최신 상품 2건** 표시. 정렬 기본값을 최신등록순(최근 상품 등록순)으로 적용하고 상품 등록 경과(분/시간/일) 표기 추가 | 이 버전 커밋 |
+| 0.10.0 | 2026-12-11 | **즐겨찾기(♡)** 추가(9.11): 거래글·딜러 담기/빼기(`POST /todaydeal/v1/favorites`), 상품 카드·딜러 카드·딜러 카드 상품 행·개인샵 헤더에 하트와 개수 표시, 거래글·딜러 목록 정렬에 「즐겨찾기 많은순」. 테이블 `td_favorites` 신설(스키마 8) | 이 버전 커밋 |
+| 0.11.0 | 2026-12-12 | **채팅 딜 종료 요건 · 노쇼 판정 · 종료 설문**(스키마 9): 딜 상태(`awaiting→confirmed→completing→completed/disputed/cancelled→ended`)와 종료 코드(A1·B1~B8·C1~C5), 5분 크론 자동 처리, 종료 유형별 3문항 설문(응답 상대 비공개 → 양쪽 응답 또는 7일 후 공개, 평균 별점 반영), 관리자 "거래 프로세스" 메타박스(대화·약속 열람, 강제 완료·취소) | 이 버전 커밋 |
+| 0.12.0 | 2026-12-14 | **번역 관리 GlotPress 통합**(9절 v0.12.0): 화면 문구 사전·SEO 번역을 GlotPress 프로젝트로 이관, 관리자 "SEO 번역"·"화면 번역" 메뉴. 금액·통화 분리 SEO 변수(`%td_price%`·`%td_currency%`), Product·Offer 구조화 데이터 | 이 버전 커밋 |
+| 0.13.0 | 2026-12-19 | **사이트 기본 언어 베트남어**: 언어 코드 없는 주소 = 베트남어(x-default), 원문 한국어는 `/ko/`, 예전 `/vi/` 는 301. 방문자 언어 자동 이동, 주소 언어별 WordPress 언어 팩, Rank Math 기본 제목·설명·포커스 키워드 베트남어, 홈 SEO 언어별 값, meta keywords. 자세한 내용은 문서 끝 v0.13.0 절 | 이 버전 커밋 |
+| 0.14.0 | 2026-12-19 | **디자인 시스템 웹 배치**: 공통 헤더·모바일 탭바(`TD_Site_Chrome`, `[todaydeal_header]`, `chrome.css`), 목록 카테고리 줄·알약 필터, **채팅 화면**(`TD_Chat_Page`, `[todaydeal_chat]`, 페이지 `chat`: 왼쪽 대화 목록 + 오른쪽 방, 헤더·탭바 안 읽은 수, 방 응답에 `listing_thumb`·`listing_price` 추가), **3단계 등록 폼**(사진 → 상품 정보 → 가격·거래, 단계별 확인, 사진 미리보기, 완료 화면. 필드명·REST 요청은 그대로) | 이 버전 커밋 |
+| 0.14.1 | 2026-12-19 | **마이 화면**(`TD_My_Page`, `[todaydeal_my]`): 내 계정 첫 화면에 프로필·신뢰 점수, 판매중/예약중/거래완료 수, 메뉴 줄(찜·키워드 알림·채팅·내 샵·계정 정보·로그아웃), 내 판매글, 찜한 상품. 다른 내 계정 화면은 그대로 | 이 버전 커밋 |
+| 0.17.0 | 2026-12-23 | **신고 · 차단 (T-04)**(`TD_Reports`, `TD_Admin_Reports`, 스키마 10): 테이블 `td_reports`·`td_blocks`. `POST /reports`(type=listing/user/room, id, reason, detail) — 같은 대상의 처리 전 신고는 중복 접수하지 않고, 하루 10건 제한, 신고 시점 내용(글 본문·최근 대화 20개)을 스냅샷으로 저장, 관리자 메일 알림. `GET/POST /blocks`(user_id, blocked) — 차단하면 양쪽 모두 새 대화 시작·메시지 전송이 막히고(`USER_BLOCKED`/`CHAT_NOT_AVAILABLE`), 차단한 사람의 목록에서 상대 글이 빠짐(상세 주소는 열림). 화면: 거래글 상세·개인샵·채팅 머리의 신고/차단 버튼(`assets/js/reports.js`), 마이 화면 차단 목록. 관리자: TodayDeal → 신고(처리 전/처리 완료/기각, 메모, 글 숨기고 처리 완료, 되돌리기). 회원 이용 정지 기능은 아직 없음 | 미커밋 |
+| 0.16.0 | 2026-12-23 | **프런트 거래글 수정**(`TD_Frontend_Form` 수정 모드): 등록 폼 페이지에 `?edit={ID}`로 들어가면 현재 값이 채워지고 `PATCH /listings/{id}`로 저장. 주인(또는 전체 관리 권한)만 열 수 있음. 상태 줄에서 숨기기·판매완료·다시 판매하기(`PATCH /listings/{id}/status`)와 삭제(`DELETE`). 멀티 상품 글은 제목·설명·카테고리·거래 장소만 수정(상품 목록 수정은 아직 없음). 진입: 거래글 상세 「글 수정하기」, 마이 화면 내 판매글 「수정」(숨김·만료 글도 목록에 표시). 등록 폼 스크립트를 본문이 아닌 `wp_footer`에서 출력(본문 필터가 스크립트의 `&&`를 엔티티로 바꾸어 폼이 멈추던 문제 방지) | 미커밋 |
+| 0.15.0 | 2026-12-19~21 | **가격 비교 · 7일 판매 가능성(1단계: 규칙 기반)**(`TD_Market_Insight`): 거래글 상세 사이드바에 한국 출시가·한국 중고·베트남 중고 시세 비교와 7일 내 판매 가능성 표시. 화면은 캐시된 시세 요약(`_td_market_stats`)만 읽고, 수집기는 `todaydeal_market_collect` 훅·`save_stats()`로 채움. 시세가 없으면 "시세를 모으고 있어요" 안내. 수집 방식·대상 카테고리는 별도 계획서(가격비교·7일 판매확률 기능 계획) 참고 | 이 버전 커밋 |
 
 ## 2. 기본 전제
 
@@ -428,8 +447,114 @@ Google 지도 기능은 Maps JavaScript API(지도), Places API (New)(장소 이
 
 **현재 제한**: 과거 메시지의 대량 번역은 조회 시점에 스트리밍으로 최대분만 채워지므로, 번역이 비활성 상태였다가 켜진 직후엔 일부 메시지가 원문으로 보일 수 있다(백필이 점진적으로 채운다). 모바일 앱 클라이언트는 서버 응답의 `translated_content` 필드를 지원하지 않으면 어느 언어쪽이든 원문으로 표시된다.
 
-## 10. 카테고리 기능
+### 9.10 개인샵 공개 페이지 (구현 확장, v0.8.0)
 
+회원 한 명을 **개인 샵(상점)** 처럼 보여 주는 공개 페이지다. 샵은 별도 테이블이나 설정 없이 회원 정보 하나로 만들어지며, 요청마다 회원·평점·거래글을 그대로 읽어 구성한다.
+
+**주소 규칙**
+
+| 항목 | 정의 |
+|---|---|
+| 기본 주소 | `https://todaydeal.app/tdshop/{아이디 슬러그}/` — 슬러그는 `user_nicename`(예: `smilejewelry`, `ec-lee-byway-lee`) |
+| 대안 키 | 숫자 회원 ID(`/tdshop/19/`)와 로그인 아이디도 계속 열린다(이전 주소·수동 링크 호환) |
+| 없는 회원 | 404 응답 + "샵을 찾을 수 없습니다" 안내 |
+| 아이디 없는 주소 | `/tdshop/` 는 **딜러(개인샵) 목록**이다(9.10.1). 로그인 상태면 목록 헤더에 「내 샵」 버튼이 보인다 |
+| 언어 주소 | `/vi/tdshop/{슬러그}/` 등 언어 접두 주소로도 열린다(11장). canonical은 한국어 샵 주소 |
+| 문서 제목 | 브라우저 제목 `<title>` = `{닉네임} · 개인샵 · TodayDeal` |
+| 라우팅 | 실제 페이지 `tdshop` 1개 + 리라이트 규칙(`^tdshop/([^/]+)/?$` → `pagename=tdshop&td_shop=$1`). 그래서 상태 코드·canonical·제목이 정상이고 플러그인을 다시 활성화하지 않아도 규칙이 갱신된다(버전 가드) |
+
+**표시 항목**
+
+| ID | 항목 | 정의 |
+|---|---|---|
+| WP-SHOP-001 | 샵 오너 프로필 | 아바타(닉네임 첫 글자)·닉네임·`@아이디 · ID {숫자}`·지역(도시·국가)·가입 연월 |
+| WP-SHOP-002 | 개인 평점 | `td_ratings`에서 다시 계산한 평균(★ 별표 + 숫자 병기)과 평가 개수. 별표만으로 전달하지 않고 숫자·개수를 함께 표시 |
+| WP-SHOP-003 | 받은 평가 | `ratee_user_id` 기준 최신 6건: 평가자 닉네임·별점·상대 시간(예: 2개월 전)·한줄평·거래한 상품 링크 |
+| WP-SHOP-004 | 소개글 | 개인샵 소개 메타(`_todaydeal_shop_intro`) → 회원 프로필 소개(`user_description`) 순으로 사용. 둘 다 없으면 “아직 소개글이 없습니다.” |
+| WP-SHOP-005 | 소개글 수정 | 샵 주인 또는 `edit_users` 권한자에게만 보이는 `<details>` 폼(최대 500자, nonce 검증 후 `admin-post.php`로 저장). 저장 후 샵으로 되돌아온다 |
+| WP-SHOP-006 | 거래중인 상품 | 상태 `open`·`reserved` 거래글 최신 24건. 목록 카드(`.td-gcard`)를 그대로 사용해 4→3→2열 반응형 |
+| WP-SHOP-007 | 거래 완료된 상품 | 상태 `completed` 거래글 최신 12건. 더 있으면 “최근 N개만 표시합니다.” |
+| WP-SHOP-008 | 건수 요약 | 헤더에 거래중·거래완료 건수 침 표시 |
+| WP-SHOP-009 | 빈 상태 | 상품·평가가 없을 때 섹션마다 안내 문구(한국어·베트남어 병기) |
+
+**진입 경로**
+
+- 거래글 상세(상품 화면) 사이드바의 판매자 카드(아바타·닉네임)가 샵 주소 링크이고, 바로 아래 "🏪 샵 보기" 버튼을 둔다(9.1).
+- 거래 대화(거래 화면) 헤더의 상대 프로필 닉네임이 샵 주소 링크다. 대화 API의 `other_user.shop_url`로 주소를 내려준다(15.6).
+- 주소는 서버가 만들므로 앱·웹이 같은 규칙(`TD_Shop::url($user_id)`)을 쓰면 된다.
+
+**구현 위치**
+
+| 파일 | 역할 |
+|---|---|
+| `includes/class-td-shop.php` | 라우팅·회원 조회·통계·평점·소개글 저장·딜러 목록, `url()`/`url_base()` |
+| `templates/shop.php` | 샵 화면(프로필·소개글·상품 두 섹션·받은 평가)과 딜러 목록 화면 |
+| `assets/css/frontend.css` (`.td-shop-*`, `.td-dealer-*`) | 샵·딜러 카드 컴포넌트 스타일 |
+| `assets/js/chat.js` | 대화 헤더의 상대 프로필 샵 링크 |
+
+**미구현(후속)**: 샵 주인의 판매글 전체 보기(현재 보이는 만큼만)·무한 스크롤, 샵 전용 배너/프로필 사진 업로드, 팔로우·찜, 연락 가능 시간 표시.
+
+### 9.10.1 딜러(개인샵) 목록 페이지 (v0.9.0)
+
+아이디 없는 `/tdshop/` 는 **딜러 목록**이다. 별도 저장 없이 “공개 거래글을 가진 회원”을 그때마다 계산해 카드로 보여 준다.
+
+| 항목 | 정의 |
+|---|---|
+| 주소 | `https://todaydeal.app/tdshop/` (언어 주소 `/vi/tdshop/` 동일). 상태 코드 200 |
+| 문서 제목 | `딜러 목록 · 개인샵 · TodayDeal` |
+| 대상 | `publish` 상태이면서 거래 상태가 `open`·`reserved`·`completed` 중 하나인 거래글을 가진 회원. 탈퇴 회원과 거래글이 `hidden`·`expired` 뿐인 회원은 제외 |
+| 페이지 | 24명씩, `?paged=N` (`.td-pagination`). 필터·정렬은 페이지 주소에 함께 유지된다 |
+| 빈 상태 | 필터가 없으면 “아직 거래글을 올린 회원이 없습니다.”, 필터 결과가 0건이면 “조건에 맞는 딜러가 없습니다.” + 필터 초기화 버튼 |
+
+**검색·필터 막대** (v0.9.0, 목록 상단 `.td-search`, 자동 제출 없이 「적용」 버튼 — WCAG 3.2.2)
+
+| ID | 항목 | 파라미터 | 정의 |
+|---|---|---|---|
+| WP-SHOP-014 | 거래 지역 | `region` | `PLACE_PRESETS` 도시(나트랑·호치민·하노이·다낭…) 선택. 그 도시로 등록된 공개 거래글을 가진 회원만 남긴다(도시 메타 `_todaydeal_city`의 별칭 목록 매칭) |
+| WP-SHOP-015 | 키워드 검색 | `q` | 회원 닉네임·로그인 아이디·슬러그, 또는 거래글 제목·거래장소(`_todaydeal_place_name`·`_todaydeal_preferred_place`) `LIKE` 매칭 |
+| WP-SHOP-016 | 신뢰도 구간 | `trust` | 평균 별점 구간 — `top`(4.5 이상)·`good`(3.5~4.4)·`low`(3.5 미만)·`none`(평가 없음). `td_ratings` 평균으로 산출 |
+| WP-SHOP-017 | 정렬 | `sort` | 기본 **최신등록순**(그 딜러의 가장 최근 **상품 등록** 시각 내림차순), **최신거래순**(최근 거래 **완료** 시각 내림차순, 완료 이력이 없는 딜러는 뒤로), **즐겨찾기순**(v0.10.0, 딜러가 받은 하트 수 내림차순). 과거 파라미터 `sort=new` 는 기본값과 같이 처리 |
+| WP-SHOP-018 | 조건 결합 | — | 여러 필터는 **모두 만족(교집합)** 하는 회원만 표시하고, 카드의 거래중·거래완료 건수는 필터와 관계없이 그 회원 전체 건수다 |
+
+**카드 표시 항목** (카드 안에서도 클릭 대상이 둘로 나뉜다)
+
+| ID | 항목 | 정의 |
+|---|---|---|
+| WP-SHOP-010 | 프로필 링크 | 아바타(닉네임 첫 글자)·닉네임·`@아이디 · 📍지역`. 이 부분을 누르면 그 회원의 개인샵(`/tdshop/{아이디}/`)으로 이동 |
+| WP-SHOP-011 | 평점 | 평균(★ + 숫자)·평가 개수. 평가가 없으면 “아직 평가가 없습니다.” |
+| WP-SHOP-012 | 소개글 | 샵 소개글 앞부분(90자) 2줄 클램프, 없으면 “아직 소개글이 없습니다.” |
+| WP-SHOP-019 | 최신 상품 | 딜러별 최신 상품 **최대 2건**(썸네일 40px·제목 1줄·가격·등록 경과·하트). 거래중(`open`·`reserved`)을 먼저, 그 다음 최신순이며 거래완료 건은 「완료」 배지. 각 항목은 거래글 주소로, 행 오른쪽 하트는 그 상품 즐겨찾기(v0.10.0) |
+| WP-SHOP-020 | 등록 경과 표기 | 상품 등록 시각을 `TD_Shop::time_short()`로 표기 — 1시간 이내 `00분 전`, 1~24시간 `00시간 전`, 24시간 이후 `00일 전`(베트남어 병기, `td-vi`). 가격 옆 muted `12px` |
+| WP-SHOP-013 | 건수 | 거래중·완료 칩(라벨 + 숫자) |
+
+구현: `TD_Shop::list_filters()`·`filter_author_ids()`·`author_sql()`·`dealers()`·`dealer_count()`·`mini_listings()`·`list_url()`, 템플릿 `templates/shop.php`.
+
+### 9.11 즐겨찾기(♡) (v0.10.0)
+
+거래글과 딜러(개인샵)를 회원이 담아 두는 기능. 저장은 `{prefix}td_favorites` 한 테이블이며 개수는 저장하지 않고 매 요청 `COUNT`로 계산한다.
+
+| 항목 | 정의 |
+|---|---|
+| 테이블 | `{prefix}td_favorites` — `id`, `user_id`, `object_type`(`listing`\|`dealer`), `object_id`, `created_at`. 유니크 키 `(user_id, object_type, object_id)`, 조회용 키 `(object_type, object_id)`. 스키마 버전 8 |
+| 담기/빼기 | 같은 하트를 다시 누르면 토글. 로그인 필요(비로그인 시 로그인 화면으로 이동 후 원래 페이지 복귀) |
+| API | `POST /wp-json/todaydeal/v1/favorites` — 본문 `{type, id}`, 응답 `{data:{active,count}}`. 비로그인 `AUTHENTICATION_REQUIRED`(401), 없는 대상 `NOT_FOUND`(404), 회원당 시간당 240회 제한 |
+| 개수 표시 | 거래글 카드·딜러 카드·딜러 카드의 상품 행·개인샵 헤더 모두에 하트 + 개수. 0건도 “0”으로 표시 |
+| 접근성 | 실제 `<button>` + `aria-pressed`, 라벨에 개수 포함(`즐겨찾기 12 · Yêu thích`). 색만으로 상태를 구분하지 않는다(WD) |
+| 마크업 | 카드 링크(`<a>`) 안에 버튼을 넣을 수 없어 `.td-cardwrap`·`.td-dealer-item-wrap` 으로 감싸 하트를 링크 밖 형제로 둔다 |
+| 정렬 | 거래글 목록 `?sort=fav` = 즐겨찾기 많은순(동률이면최신순), 딜러 목록 `?sort=fav` = 딜러가 받은 하트 많은순(동률이면 최신등록순) |
+| 구현 | `TD_Favorites` — `toggle()`·`count()`·`counts()`·`prime()`(목록 배치 조회)·`button_html()`·`sort_clauses()`·`register_routes()`·`enqueue()`, 스크립트 `assets/js/favorites.js` |
+
+| ID | 항목 | 대상 | 정의 |
+|---|---|---|---|
+| WP-FAV-001 | 상품 하트 | `listing` | 거래글 카드(목록·개인샵·비슷한 글) 썸네일 우상단 8px 안쪽, 흰 배경 pill. 누르면 담기/빼기 |
+| WP-FAV-002 | 상품 개수 | `listing` | 하트 오른쪽 숫자(전체 회원이 담은 수). 0도 표시 |
+| WP-FAV-007 | 상세 페이지 하트 | `listing` | 거래글 상세 사이드바 `.td-actions` 첫 항목 — 전체 폭 버튼(아이콘 + 「즐겨찾기」 + 개수). 목록 카드와 같은 대상을 다룬다 |
+| WP-FAV-003 | 딜러 하트·총수 | `dealer` | 딜러 카드 하단 칩 줄 오른쪽. 그 딜러를 담은 회원 수. 개인샵 헤더의 건수 칩 옆에도 동일하게 표시 |
+| WP-FAV-004 | 상품 정렬 | — | 거래글 목록 정렬 셀렉트에 「즐겨찾기 많은순 · Yêu thích nhiều」 추가(`sort=fav`) |
+| WP-FAV-005 | 딜러 정렬 | — | 딜러 목록 정렬 셀렉트에 「즐겨찾기 많은순 · Yêu thích nhiều nhất」 추가(`sort=fav`) |
+| WP-FAV-006 | 집계 방식 | — | 저장 필드 없이 `COUNT` 파생 테이블을 LEFT JOIN(거래글: `posts_clauses`, 딜러: `dealers()` 집계 SQL). 목록은 `prime()`으로 한 번에 읽어 N+1을 피한다 |
+
+## 10. 카테고리 기능
 카테고리는 WooCommerce `product_cat` taxonomy를 `todaydeal_deal`에 공유 등록하여 사용한다. 팔아요와 구해요는 같은 분류 체계를 쓴다.
 
 | ID | 기능 | 정의 |
@@ -849,7 +974,7 @@ todaydeal.app은 당사자 간 거래에 제3자인 매니저가 개입할 수 �
 | POST | `/chat-rooms/:id/messages` | `{ content, client_message_id? }` 메시지 전송 | 참여자 |
 | POST | `/chat-rooms/:id/read` | `{ message_id }` 읽음 처리 | 참여자 |
 
-채팅방 응답 필드: `room_id`, `listing_id`, `listing_title`, `listing_url`(그 방을 바로 여는 상세 주소, 거래글이 없으면 빈 값), `listing_type`, `my_role`(owner/counterpart), `my_label`(판매자/구매자), `other_user`{`user_id`, `nickname`, `label`}, `last_message`{`message_id`, `content`, `type`, `is_mine`, `created_at`}, `last_received`(상대방이 보낸 가장 최근 메시지 — `message_id`, `content`, `type`, `created_at`), `unread_count`, `is_closed`, `updated_at`.
+채팅방 응답 필드: `room_id`, `listing_id`, `listing_title`, `listing_url`(그 방을 바로 여는 상세 주소, 거래글이 없으면 빈 값), `listing_type`, `my_role`(owner/counterpart), `my_label`(판매자/구매자), `other_user`{`user_id`, `nickname`, `label`, `language`, `shop_url`(v0.7.0 — 상대 개인샵 주소, 발퇴 회원이면 빈 값)}, `last_message`{`message_id`, `content`, `type`, `is_mine`, `created_at`}, `last_received`(상대방이 보낸 가장 최근 메시지 — `message_id`, `content`, `type`, `created_at`), `unread_count`, `is_closed`, `updated_at`.
 
 메시지 응답 필드: `message_id`, `room_id`, `type`(text/system), `content`, `sender_user_id`(시스템은 null), `is_mine`, `client_message_id`, `created_at`.
 
@@ -1316,6 +1441,188 @@ WordPress 기본 `wp_postmeta`에는 `post_id`와 `meta_key(191)` 인덱스만 �
 - 비로그인 거래하기 → 로그인(또는 가입 후 로그인, `redirect_to` 없음) → 거래글 `?td_deal=` 복귀 → 쿠키 삭제, 쿠키가 없으면 기본 이동인지 확인
 - 툴바: 계정 아이콘 왼쪽 위치, 안 읽은 수 배지, 대화 0/1/2개 이상 동작, 새로고침 없는 갱신, 모바일 탭 열기·닫기, 새 메시지 브라우저 알림 확인
 
+### 약속잡기 기본값 테스트 (v0.3.6, 화면 버전)
+
+기준: 거래 도시 현지 시각(베트남 UTC+7). 대화 거래 상태 API(`GET /chat-rooms/{id}/deal`) 응답의 `default_time`, `min_time`, `default_place`와 채팅 패널의 "약속 잡기 · Đặt lịch" 폼으로 확인한다. 시각 조건은 서버 시각을 바꾸거나 `default_time_local()` 계산식에 고정 시각을 넣어 검증한다.
+
+| ID | 시나리오 | 조건(현지 시각) | 기대 결과 |
+|---|---|---|---|
+| TC-DEAL-01 | 주간 기본 시간 | 06:00 | 같은 날 08:00 |
+| TC-DEAL-02 | 주간 10분 내림 | 13:07 | 같은 날 15:00 |
+| TC-DEAL-03 | 요구사항 예시 | 19:45 | 같은 날 21:40 |
+| TC-DEAL-04 | 주간 마지막 분 | 20:59 | 같은 날 22:50 |
+| TC-DEAL-05 | 야간 시작 | 21:00 | 다음 날 06:00 |
+| TC-DEAL-06 | 야간 자정 전 | 23:50 | 다음 날 06:00 |
+| TC-DEAL-07 | 새벽 | 00:00 / 05:30 / 05:59 | 같은 날 06:00 |
+| TC-DEAL-08 | 날짜 넘김 | 23:00은 야간 규칙 적용, 월말·연말(12-31 21:30) | 다음 날(01-01) 06:00, 날짜·연도 정상 변경 |
+| TC-DEAL-09 | 10분 간격 입력 | 폼에서 시간 직접 선택 | 분은 00/10/20/30/40/50만 선택·제출 가능(`step=600`) |
+| TC-DEAL-10 | 최소 시간 | 14:48에 폼 열기 | `min_time` = 14:50, 그 이전 시각 선택 불가 |
+| TC-DEAL-11 | 기기 시간대 무관 | 브라우저 시간대를 한국(UTC+9)으로 설정 | 기본값·최소값이 베트남 현지 시각 기준 그대로 |
+| TC-DEAL-12 | 기본 장소(거점) | 호치민 거점 거래글에서 약속 잡기 | 장소 칸 = "파리바게트 스카이가든점" |
+| TC-DEAL-13 | 기본 장소(별도 지정) | 지도로 직접 지정한 거래글 | 장소 칸 = 거래글에 저장된 장소명 |
+| TC-DEAL-14 | 장소 없음 | 장소명이 빈 예전 거래글 | `preferred_place`가 있으면 그 값, 없으면 빈 칸(직접 입력) |
+| TC-DEAL-15 | 장소 수정 | 기본 장소를 지우고 다른 장소 입력 후 확정 | 수정한 장소로 제안·저장 |
+| TC-DEAL-16 | 기존 약속 변경 | 예약 확정 후 "변경하기 · Sửa" | 저장된 시간·장소가 그대로 표시(기본값으로 덮어쓰지 않음) |
+| TC-DEAL-17 | 다른 도시 | 하노이·나트랑 거래글 | 각 도시 거점명과 베트남 현지 시각 기준 기본값 |
+| TC-DEAL-18 | 캐시 갱신 | 배포 후 상세 페이지 소스 | `chat.js?ver=0.3.6` 로드 |
+
+### 관리자 거래 프로세스 테스트 (v0.3.7, 스키마 7)
+
+구현: `includes/admin/class-td-admin-deal-process.php`, `TD_Chat_Deal::admin_action()`. 권한 `edit_others_todaydeal_deals`(administrator, todaydeal_staff, editor — editor는 스키마 7 업그레이드 때 부여).
+
+| ID | 시나리오 | 조건 | 기대 결과 |
+|---|---|---|---|
+| TC-ADM-DEAL-01 | 목록 열 | 관리자로 TodayDeal 거래글 목록 | "거래 진행" 열: 대화 없음 / "대화 N" + 상태별 배지(확인 대기·예약 확정·완료·취소·종료), 링크는 편집 화면 박스로 이동 |
+| TC-ADM-DEAL-02 | 편집 화면 박스 | 대화가 있는 거래글 편집 | 대화방별 판매자↔구매자, 5단계 표시(현재 단계 강조), 약속 시간·장소·제안자·대화 시작·확정·종료 시각(도시 현지 시간) |
+| TC-ADM-DEAL-03 | 대화 없음 | 대화 없는 거래글 편집 | "아직 시작된 대화가 없습니다" |
+| TC-ADM-DEAL-04 | 전체 대화 | "전체 대화 보기" 펼치기 | 모든 메시지 시간순, 보낸 사람(판매자/구매자 이름, 시스템), HTML은 이스케이프 |
+| TC-ADM-DEAL-05 | 강제 취소 | 확인 대기·예약 확정에서 "강제 취소" + 사유 | 상태 cancelled, 대화창에 "🛡️ 운영자가 거래를 취소했습니다 … (사유 · Lý do: …)", 감사 로그 `deal_admin_cancel`(from/to/reason), 상단 성공 알림 |
+| TC-ADM-DEAL-06 | 강제 완료 | 예약 확정(약속 시간 전이어도)에서 "강제 완료" | 상태 completed, 운영자 안내 메시지, `deal_admin_complete` 로그, 참여자에게 "나가기" 버튼 표시 |
+| TC-ADM-DEAL-07 | 조치 취소 | 사유 입력창에서 [취소] | 아무 변화 없음 |
+| TC-ADM-DEAL-08 | 조치 불가 상태 | 제안 전·완료·취소·종료 | 조치 버튼 없음, URL 직접 호출 시 `DEAL_NOT_ACTIVE` 오류 알림 |
+| TC-ADM-DEAL-09 | nonce | 만료/위조 nonce로 조치 URL 호출 | WordPress 확인 실패 화면, 상태 변화 없음 |
+| TC-ADM-DEAL-10 | 편집자 권한 | editor 계정 로그인 | TodayDeal 메뉴·목록 열·박스·조치 모두 사용 가능 |
+| TC-ADM-DEAL-11 | 일반 회원 차단 | subscriber가 조치 URL 호출 | "권한이 없습니다" 403, 목록·박스 미표시 |
+| TC-ADM-DEAL-12 | 참여자 화면 반영 | 강제 조치 후 참여자 대화창 | 상태 라벨·버튼이 새 상태로 갱신, 안 읽은 메시지로 운영자 안내 표시 |
+| TC-ADM-DEAL-13 | 스키마 업그레이드 | 배포 후 첫 요청 | 스키마 7, editor에 `edit_others_todaydeal_deals` 부여 |
+
+### Rank Math SEO 변수 테스트 (v0.3.8)
+
+구현: `includes/class-td-seo-vars.php` (`rank_math/vars/register_extra_replacements`). Rank Math 비활성 시 동작 없음.
+
+| ID | 시나리오 | 조건 | 기대 결과 |
+|---|---|---|---|
+| TC-SEO-01 | 편집기 변수 목록 | 거래글 편집 → Rank Math 스니펫 편집 → 변수 삽입 | "TodayDeal …" 8개 표시(통화 `%td_currency%` 포함), 미리보기에 현재 글 값 |
+| TC-SEO-02 | 단일 판매 글 | 개별 제목 `%td_product% %td_price% %td_currency% \| %td_city% %sep% %sitename%` | `<title>` · og:title = "골프 레이저 거리측정기 3,200,000 VND \| Ho Chi Minh City - TodayDeal.app" |
+| TC-SEO-03 | 디스크립션 | `%td_place%에서 거래 · %td_date% 등록 · %td_content%` | meta description·og:description에 거점명, 도시 현지 등록일(Y-m-d), 본문 |
+| TC-SEO-04 | 상품명 대체 | product_name 없음 | `%td_product%` = 거래글 제목 |
+| TC-SEO-05 | 여러 상품 글 | items 2개 이상 | `%td_product%` = 상품명 쉼표 연결, `%td_price%` = 최저~최고가(금액만), `%td_currency%` = 통화 |
+| TC-SEO-06 | 구해요 글 | price_min < price_max | `%td_price%` = "최소 ~ 최대"(통화는 `%td_currency%`) |
+| TC-SEO-07 | 긴 본문 | 본문 160자 초과·HTML·줄바꿈 포함 | 태그 제거, 공백 1칸, 159자 + "…" |
+| TC-SEO-08 | 장소 없음 | place_name 없음 | preferred_place, 없으면 빈 문자열 |
+| TC-SEO-09 | 기본 템플릿 | Rank Math → 제목 & 메타 → 거래글 기본 제목에 변수 | 개별 설정 없는 모든 거래글에 적용 |
+| TC-SEO-10 | 다른 글 유형 | 일반 글·페이지에 `%td_price%` | 빈 문자열(오류 없음) |
+| TC-SEO-11 | 금액·통화 분리 (v0.12.x) | 단일 판매 글 `%td_price%` / `%td_currency%` | "3,200,000" / "VND". 가격 없으면 둘 다 빈 문자열 |
+
+### 구조화 데이터 Product · Offer (v0.12.x)
+
+구현: `includes/class-td-schema.php`. Rank Math `rank_math/json_ld`(우선순위 99)에 `TodayDealProduct` 엔티티를 넣고, 거래글 Schema 타입이 꺼져 있어도 `rank_math/schema/add_global_entities`로 WebPage 등 공통 그래프를 함께 낸다. 글에 Rank Math 스키마를 직접 만든 경우 그쪽을 우선한다. Review·AggregateRating은 넣지 않는다(TD_Ratings는 거래 상대방 평가라 상품 리뷰가 아님).
+
+| ID | 시나리오 | 조건 | 기대 결과 |
+|---|---|---|---|
+| TC-SCHEMA-01 | 단일 판매 글 | 팔아요·판매중 | Product + Offer(price 숫자, priceCurrency, InStock, Used/NewCondition, seller Person, priceValidUntil, availableAtOrFrom Place) |
+| TC-SCHEMA-02 | 여러 상품 글 | items 2개 이상 | AggregateOffer(lowPrice, highPrice, offerCount) |
+| TC-SCHEMA-03 | 상태 | 예약중 / 거래완료 / 기간만료 | LimitedAvailability / SoldOut / Discontinued |
+| TC-SCHEMA-04 | 제외 | 구해요 글, 비공개 상태, 부동산/점포 카테고리, 가격 없음 | Product 없음 |
+| TC-SCHEMA-05 | 수동 스키마 우선 | 글에 Rank Math 스키마 저장 | 자동 Product 없음, 저장된 스키마 출력 |
+
+### SEO 다국어 번역 테스트 (v0.4.1)
+
+구현: `includes/class-td-seo-i18n.php`(번역·저장·자동 적용), `includes/admin/class-td-admin-seo-i18n.php`(설정 화면), `TD_SEO_Vars::value_lang()`. 저장: post meta `_todaydeal_seo_i18n` {suffix: {title, product, city, place, content, hash, at}}, 옵션 `todaydeal_seo_i18n`. 크론: `todaydeal_seo_translate`(글 1개, 저장 15초 후), `todaydeal_seo_translate_batch`(10개씩, 30초 간격 반복).
+
+| ID | 시나리오 | 조건 | 기대 결과 |
+|---|---|---|---|
+| TC-SEO-I18N-01 | 저장 시 자동 번역 | 거래글 등록·수정(발행) | 15초 뒤 크론으로 vi 번역 저장, 페이지 로딩 중 AI 호출 없음 |
+| TC-SEO-I18N-02 | 재번역 방지 | 원문 변경 없이 다시 저장 | hash 동일 → AI 호출 없음 |
+| TC-SEO-I18N-03 | 원문 변경 | 제목·본문·장소 수정 | 다시 번역(hash 갱신) |
+| TC-SEO-I18N-04 | 도시 표기 | 호치민·하노이·다낭·나트랑 | vi: TP. Hồ Chí Minh / Hà Nội / Đà Nẵng / Nha Trang |
+| TC-SEO-I18N-05 | 가격·날짜 표기 | `%td_price_vi% %td_currency_vi%`, `%td_date_vi%` | 3.200.000 VND, 03/12/2026 |
+| TC-SEO-I18N-06 | 번역 없음 | 번역 전 거래글 | 변수는 원문(한국어) 값, 오류 없음 |
+| TC-SEO-I18N-07 | 자동 적용 | 글별 Rank Math 제목·설명 없음 + Rank Math 거래글 기본 템플릿 없음 | <title>·description·og·twitter가 베트남어 템플릿 결과 |
+| TC-SEO-I18N-08 | 우선순위 | 글별 제목 입력 또는 Rank Math 기본 템플릿 설정 | 그 값 사용(자동 템플릿 미적용) |
+| TC-SEO-I18N-09 | 자동 적용 끄기 | 설정에서 체크 해제 | Rank Math 기본 동작 |
+| TC-SEO-I18N-10 | 언어 추가 | 영어·한국어 체크 후 저장 | `%td_title_en%`, `%td_title_kr%` 등 변수 등록, 현황 표에 언어 추가, 이후 저장·일괄 번역에 포함 |
+| TC-SEO-I18N-11 | 베트남어 고정 | vi 체크 해제 시도 | 항상 켜짐 |
+| TC-SEO-I18N-12 | 일괄 번역 | "번역 안 된 거래글 일괄 번역" | 10개씩 반복, 새로고침 시 완료 수 증가, 진행 중 버튼 비활성 |
+| TC-SEO-I18N-13 | AI 미설정 | Anthropic 연결 없음 | 경고 표시, 번역 건너뜀, 원문 사용 |
+| TC-SEO-I18N-14 | AI 오류 | 잘못된 JSON·API 오류 | 저장하지 않음, 감사 로그 `seo_translate` failure |
+| TC-SEO-I18N-15 | 권한 | 관리자 외 계정 | SEO 번역 메뉴 없음, 저장·일괄 URL 403 |
+
+### 공유 썸네일 테스트 (v0.4.2)
+
+구현: `includes/class-td-social-image.php`. Rank Math 훅 `rank_math/opengraph/{facebook,twitter}/add_images`(거래글), `add_additional_images`(기본 이미지). 공유용 사본: 원본 옆 `<파일명>-og.jpg`(1200×630, 품질 82), 첨부 메타 `_todaydeal_og_jpg`. 기본 이미지: `assets/og/todaydeal-og.jpg`.
+
+| ID | 시나리오 | 조건 | 기대 결과 |
+|---|---|---|---|
+| TC-OG-01 | 사진만 있는 거래글 | 대표 이미지 없음, media_ids 있음 | og:image·twitter:image = 첫 사진의 -og.jpg, 1200×630, image/jpeg |
+| TC-OG-02 | 대표 이미지 있는 거래글 | featured image 지정 | 대표 이미지의 -og.jpg (og:image 1개) |
+| TC-OG-03 | 사본 재사용 | 같은 글 다시 열기 | 새로 만들지 않고 같은 파일 |
+| TC-OG-04 | 용량 | PNG 원본 1~3MB | 사본 300KB 이하 |
+| TC-OG-05 | 글별 SNS 이미지 | Rank Math에서 Facebook/Twitter 이미지 지정 | 지정 이미지 사용, 사본 미사용 |
+| TC-OG-06 | 홈·목록 | 이미지 없는 페이지 | todaydeal-og.jpg (1200×630) |
+| TC-OG-07 | Rank Math 기본 OG 이미지 | 제목 & 메타 → 기본 OG 이미지 지정 | 기본 이미지 대신 그 이미지 |
+| TC-OG-08 | 첨부 삭제 | 상품 사진 삭제 | -og.jpg 사본도 삭제 |
+| TC-OG-09 | 사본 생성 실패 | 이미지 편집기 오류·300px 미만 | large 크기 사용, 오류 없음 |
+| TC-OG-10 | 실제 메신저 | 거래글 주소를 카카오톡·Zalo·Facebook 디버거에 붙여넣기 | 상품 사진 썸네일 + 제목·설명 표시 |
+
+### 언어 자동 감지 테스트 (v0.4.3)
+
+구현: `includes/class-td-lang-detect.php`(TD_Lang_Detect), `assets/js/lang-detect.js`(<head>, GTranslate보다 먼저). 화면 언어 쿠키 `td_lang`, 첫 방문 표시 localStorage `td_lang_init`, GTranslate 자체 감지(`gt_autoswitch`)는 끔. 회원 언어 메타 `_todaydeal_language`는 빈 경우에만 채움, 감사 로그 `language_autoset`. 규칙: 지원 언어(ko·en·vi·ru, 필터 `todaydeal_profile_languages`) → 지원 안 하는 언어 en → 언어 정보 없음 vi.
+
+| ID | 시나리오 | 조건 | 기대 결과 |
+|---|---|---|---|
+| TC-LANG-01 | 베트남어 기기 첫 방문 | 브라우저 vi-VN | 화면 베트남어, td_lang=vi |
+| TC-LANG-02 | 러시아어·영어 기기 | ru-RU / en-US | 화면 러시아어 / 영어 |
+| TC-LANG-03 | 한국어 기기 | ko-KR | 원문(한국어) 그대로, td_lang=ko |
+| TC-LANG-04 | 지원 안 하는 언어 (B) | ja-JP, zh-CN | 화면 영어 |
+| TC-LANG-05 | 언어 정보 없음 (C) | navigator.languages 비어 있음 | 화면 베트남어 |
+| TC-LANG-06 | 이미 고른 언어 유지 | GTranslate에서 ru 선택 후 vi 기기로 재방문 | 러시아어 유지 |
+| TC-LANG-07 | 수동 변경 | 언어 선택에서 vi 클릭 | td_lang=vi, 다음 방문에도 유지 |
+| TC-LANG-08 | 로그인 회원 화면 | 프로필 언어 en, 첫 방문 | 화면 영어 (기기 언어보다 우선) |
+| TC-LANG-09 | 로그인 시 회원 언어 (A) | 사용 언어 빈 회원, ja 기기·수동 변경 없음 | 사용 언어 en 저장, 감사 로그 |
+| TC-LANG-10 | 화면 언어 우선 | ja 기기에서 vi로 바꾼 뒤 로그인 | 사용 언어 vi |
+| TC-LANG-11 | 기존 값 보존 | 사용 언어 ko가 이미 있음 | 바뀌지 않음 |
+| TC-LANG-12 | 로그인 상태 방문 | 언어 빈 기존 회원이 로그인 상태로 방문 | 첫 요청에 자동 저장 |
+| TC-LANG-13 | 관리자·WP-CLI 생성 계정 | 관리자 화면에서 회원 추가 | 생성 때는 저장 안 함, 첫 로그인 때 저장 |
+| TC-LANG-14 | REST 가입 언어 생략 | POST register, language 없음 | Accept-Language 규칙으로 저장 (기존 ko 고정 대신) |
+| TC-LANG-15 | 봇·미리보기 | Googlebot, 메신저 미리보기 | 자동 전환 없음 (SEO·썸네일 영향 없음) |
+
+### 언어별 주소·거래글 번역 테스트 (v0.5.0, 다국어 1·2단계)
+
+구현: `includes/class-td-lang-url.php`(TD_Lang_URL), `includes/class-td-content-i18n.php`(TD_Content_I18n).
+- 주소: 한국어(원문)는 그대로, `/en/` `/vi/` `/ru/` 접두. 플러그인 로드 때(`TD_Lang_URL::boot()`) REQUEST_URI 에서 언어 코드를 떼고, 그 요청의 `home_url` 에 다시 붙인다. REST(`wp-json`)·wp-login·wp-admin·wc-ajax 는 제외.
+- 색인 대상(홈·거래글 목록·거래글 상세): hreflang(ko/en/vi/ru/x-default), 언어별 canonical, `<html lang>`·`og:locale` 주소 언어, Rank Math 사이트맵에 언어별 `<url>` + `xhtml:link`. 그 밖의 페이지는 언어 주소로 열리되 canonical 은 한국어 주소.
+- 번역: post meta `_todaydeal_i18n` {en,vi,ru}: 제목·설명 전문(6,000자)·상품명·상태·희망 상태·사용 기간·선호 장소·가능 시간·거래 위치·상품 목록(이름·스펙·구성·상태) + hash. 도시는 고정 표기. 저장 15초 뒤 크론·SEO 번역 화면 일괄 번역(TD_SEO_I18n 과 같은 흐름). SEO 변수 `_vi/_en/_ru` 는 이 번역에서 만든다(중복 번역 없음).
+- 화면 적용: 상세 템플릿·카드(`render_card`)만 `TD_Content_I18n::localize()`. REST·등록/수정 폼·채팅은 원문. 번역된 값은 `notranslate` 클래스(GTranslate 재번역 방지), 번역 전·낡은 번역은 원문 + GTranslate.
+- 화면 문구: GTranslate. 언어 주소에서는 lang-detect.js 가 주소 언어로 전환(프로필·기기 언어보다 우선), 언어 버튼을 누르면 색인 대상 페이지는 그 언어 주소로 이동.
+
+| ID | 시나리오 | 조건 | 기대 결과 |
+|---|---|---|---|
+| TC-I18N-01 | 언어 주소 열기 | `/en/` `/vi/` `/ru/` + 거래글·목록·내 계정 | 200, 내부 링크·검색 폼·카테고리 링크에 같은 언어 코드 |
+| TC-I18N-02 | 지원 안 하는 코드 | `/fr/` | 404 |
+| TC-I18N-03 | 슬래시 없는 주소 | `/vi/listings/abc` | 301 → `/vi/listings/abc/` (언어 유지, 무한 리다이렉트 없음) |
+| TC-I18N-04 | 번역된 거래글 | 번역 있는 글 `/vi/` | 제목·설명·상태·거래 위치·도시 베트남어, `notranslate` |
+| TC-I18N-05 | 번역 전 거래글 | 번역 없는 글 `/vi/` | 서버 원문, 화면은 GTranslate 가 베트남어로 |
+| TC-I18N-06 | 원문 수정 | 제목·설명 수정 저장 | 새 번역 전까지 원문 표시, 15초 뒤 크론이 en·vi·ru 다시 번역 |
+| TC-I18N-07 | GTranslate 재번역 방지 | 번역된 글 `/vi/` (ko 기기) | 버튼·라벨만 베트남어로 바뀜, 거래글 내용은 서버 번역 그대로 |
+| TC-I18N-08 | 주소 언어 우선 | ja 기기·ru 프로필로 `/vi/` | 화면 베트남어, td_lang=vi |
+| TC-I18N-09 | 언어 버튼 | `/vi/` 거래글에서 en / ko 클릭 | `/en/…` / 한국어 주소로 이동, 화면 언어 일치 |
+| TC-I18N-10 | SEO 태그 | `/ru/` 거래글 소스 | `<html lang="ru">`, og:locale ru_RU, 러시아어 title·description, canonical `/ru/…`, hreflang 5줄 |
+| TC-I18N-11 | 색인 대상 아닌 페이지 | `/vi/my-account/` | hreflang 없음, canonical 한국어 주소 |
+| TC-I18N-12 | 사이트맵 | `todaydeal_deal-sitemap.xml` | 거래글마다 ko·en·vi·ru `<url>` 4개 + xhtml:link 5줄, 플러그인 버전이 바뀌면 캐시 자동 비움 |
+| TC-I18N-13 | 로그인 후 복귀 | `/vi/` 거래글 → 거래하기 → 로그인 | `/vi/` 거래글로 돌아와 대화창 열림 |
+| TC-I18N-14 | 채팅·REST | `/vi/` 거래글에서 대화 | REST 주소에 언어 코드 없음, 모두 200 |
+| TC-I18N-15 | 앱·등록 폼 원문 보존 | REST GET 거래글, `/vi/register-listing/` 수정 | 원문(한국어) 그대로, 번역문이 원문으로 저장되지 않음 |
+| TC-I18N-16 | 관리자 현황 | SEO 번역 화면 | vi·en·ru 항상 켜짐, "내용 전체 · /xx/ 주소", 일괄 번역이 내용 번역까지 처리 |
+| TC-I18N-17 | AI 미설정 | Anthropic 연결 없음 | 번역 건너뜀, 언어 주소는 원문 + GTranslate, 오류 없음 |
+| TC-I18N-18 | 국기 이미지 | 언어 주소 첫 방문 자동 전환 | 현재 국기 이미지 정상 (`/null` 404 요청 없음) |
+| TC-I18N-19 | 화면 문구 서버 번역 | 거래글 번역이 모두 있는 상태에서 `/en/`·`/vi/`·`/ru/` 목록·거래글 열기 | 메뉴·버튼·라벨이 서버에서 번역돼 내려옴 (`tdLangDetect.server = "td-ui-on"`, `<html class="td-ui-server">`), GTranslate 버튼 숨김, 보이는 한국어 0 |
+| TC-I18N-20 | 전부 아니면 원문 | 사전에 없는 문구가 있는 페이지 또는 번역 안 된 거래글이 섞인 목록을 `/en/` 으로 열기 | 페이지 전체가 원문 + GTranslate 화면 번역으로 나감 (반쪽 번역 없음), 빠진 문구는 관리자 → 화면 번역 "번역 대기 문구"에 쌓임 |
+| TC-I18N-21 | 대기 문구 AI 채우기 | AI 연결 상태에서 관리자 → 화면 번역 → "지금 AI로 채우기" | 대기 문구가 사전(출처 "AI 자동")에 들어가고 다음 요청부터 해당 페이지가 서버 번역으로 나감 |
+| TC-I18N-22 | 사전 직접 수정·되돌리기 | 문구 검색 → 수정 → 영어 값 바꿔 저장 → 되돌리기 | 저장 직후 `/en/` 화면에 반영 (출처 "관리자"), 되돌리기 후 기본 사전 값 복귀, 감사 로그 `ui_dictionary_edit` |
+| TC-I18N-23 | 관리자 바 | 로그인 관리자로 `/vi/` 열기 | 관리자 바 문구도 번역되며, 관리자 바에만 있는 문구는 대기 목록에 쌓이지 않음 |
+| TC-I18N-24 | 사용자 글 보호 | `/en/` 거래글에서 판매자 닉네임·채팅 사용자 메시지 확인 | 닉네임·사용자 메시지는 그대로(번역 안 함), 거래글 제목·설명은 저장된 번역, 채팅 시스템 메시지·버튼은 번역 |
+| TC-I18N-25 | 채팅 창 번역 | `/en/` 거래글에서 거래하기 → 채팅 열기 | 제목 "Trade chat", 부제목 "닉네임 (Seller) · 번역 제목", 입력칸·전송 버튼 영어, 확인창(`tdT`) 영어, 채팅 중 언어 버튼 숨김 |
+| TC-I18N-26 | 페이지·글 AI 번역 | AI 연결 상태에서 페이지 발행(또는 관리자 → 화면 번역 → 모두 번역) | 세 언어 번역 저장, 관리자 표 ✅, `/vi/페이지/` 제목·본문 번역 + 서버 화면 번역, 감사 로그 `page_translate` |
+| TC-I18N-27 | 페이지 번역 직접 수정 | 페이지 편집 화면 "TodayDeal 번역" 상자에서 영어 본문 고쳐 저장 | 영어 🔒 고정, 원문을 바꿔도 영어는 AI 가 덮어쓰지 않음, 블록 구조가 다른 번역은 저장 거부 |
+| TC-I18N-28 | 원문 변경 | 번역된 페이지 본문 수정 후 저장 | 상태 ⚠️, 다시 번역될 때까지 그 언어 주소는 원문 + GTranslate, 다시 번역되면 ✅ |
+| TC-I18N-29 | 페이지 hreflang·사이트맵 | 세 언어 모두 ✅ 인 페이지와 아닌 페이지 비교 | ✅ 페이지만 hreflang 5개와 사이트맵 언어 주소 포함 |
+| TC-I18N-30 | 대상 아닌 페이지 | 상점·장바구니·결제·내 계정·거래글 등록 페이지 | 페이지 번역 안 함 (관리자 표 "대상 아님"), 화면은 GTranslate 로 번역 |
+| TC-I18N-31 | 언어 버튼 | 서버 번역 페이지에서 오른쪽 아래 국기 버튼 → English | 같은 페이지의 `/en/` 주소로 이동 (검색·정렬 조건 유지), `td_lang=en` 쿠키 |
+| TC-I18N-32 | 회원 언어 저장 | 로그인 상태에서 언어 버튼으로 Русский 선택 | 회원 프로필 언어가 `ru` 로 저장 (`PATCH /users/me`) — 채팅 자동 번역·상대방 국기에 반영 |
+| TC-I18N-33 | 첫 방문 자동 이동 | 새 브라우저(베트남어)로 `/` 첫 방문 | `/vi/` 로 자동 이동 (GTranslate 화면 번역 아님) |
+| TC-I18N-34 | 원문 주소로 돌아가기 | `/en/` 거래글을 보다가 언어별 주소가 없는 내 계정 화면으로 이동 | 내 계정 화면이 GTranslate 영어로 이어서 보임, 다시 `/en/` 거래글로 가면 GTranslate 꺼지고 서버 번역 |
+
 ### 역할 파생 테스트
 
 - sell 거래글의 약속에서 owner가 seller로, counterpart가 buyer로 파생되는지 확인
@@ -1455,3 +1762,93 @@ WordPress 기본 `wp_postmeta`에는 `post_id`와 `meta_key(191)` 인덱스만 �
 앱의 채팅과 푸시 알림은 TodayDeal 앱 서버가 담당하며(웹 거래 대화는 v0.3.0부터 플러그인이 담당 — 9.8절), WordPress 플러그인은 거래글·회원·미디어·거래 약속·매니저 배정·체크리스트·분쟁의 기준 데이터와 API를 담당한다.
 
 매니저는 거래를 원활하게 돕고 상태를 기록하는 역할이며 거래 결과를 보증하지 않는다. 체크리스트는 점검 시점의 관찰 기록이지 품질 보증서가 아니라는 점을 서비스 약관과 앱 화면에 명시해야 한다.
+
+## v0.11.0 — 채팅 딜 종료 요건 · 노쇼 판정 · 종료 설문
+
+모든 시간 기준은 **약속 장소 시간대로 입력한 약속 시간**(`td_chat_deals.time_gmt`, UTC 저장)이다.
+자동 처리는 딜 조회 시점과 5분 크론(`todaydeal_cron_deal_tick`)에서 적용된다. 코드: `TD_Deal_Lifecycle`, `TD_Deal_Survey`.
+
+### 상태
+`none → awaiting → confirmed → completing → completed | disputed`, `awaiting|confirmed → cancelled`, `completed|cancelled → ended`(나가기).
+완료는 2단계다: 한쪽이 완료 요청(`completing`) → 상대가 "네, 거래했어요"(A1) 또는 "아니요"(C2 `disputed`).
+
+### 종료 코드 (`end_code`)
+| 코드 | 뜻 | 조건 |
+|---|---|---|
+| A1 | 상호 확인 완료 | 확정 + 약속 시간 경과 + 완료 요청 → 상대 확인 |
+| B1 | 제안 전 종료 | 약속 제안 없이 나가기, 또는 14일 무대화(다시 제안하면 재개). 나간 사람이 방에 다시 들어오면 "다시 입장했습니다" 안내(나간 뒤 1회, `deal {action:reenter}`), 나간 사람(무대화 종료면 양쪽)이 메시지를 보내면 `none`으로 되돌리고 "대화를 다시 시작했습니다" 안내를 그 메시지 앞에 남긴다 — 나가기 버튼이 다시 보이고 나가기 설문은 지워진다(`TD_Deal_Lifecycle::resume_on_message`). 남은 사람의 메시지로는 재개되지 않는다 |
+| B2 | 글 마감 | 제안 확인 대기 중 거래글 마감 |
+| B3 | 제안 미확정 | 확인 대기 중 취소, 또는 약속 시간까지 미확정(자동) |
+| B4 | 사전 취소 | 확정 후 약속 2시간 이전 취소 (책임: 취소한 쪽) |
+| B5 | 임박 취소 | 확정 후 약속 2시간 이내 취소 (책임: 취소한 쪽) |
+| B6 | 만났으나 불발 | 약속 시간 이후 취소(노쇼·연락두절 외 사유) |
+| B7 | 노쇼·연락두절 | 약속 20분 뒤부터 "상대가 안 나옴", 또는 연락두절 신호가 있는 "연락 안 됨" |
+| B8 | 운영자 취소 | 관리자 강제 취소 (설문·평점 없음) |
+| C1 | 일방 완료 | 완료 요청 후 48시간 무응답 → 자동 완료 (평점 가중치 50%) |
+| C2 | 이의 있는 완료 | 완료 요청에 상대가 이의 → 운영자 검토 (평점 미반영) |
+| C3 | 문제 있는 완료 | 완료 후 7일 안 문제 신고 (상대에게 비공개) |
+| C4 | 운영자 강제 완료 | 관리자 강제 완료 (설문·평점 없음) |
+| C5 | 결과 미확인 | 약속 후 72시간 무조치 → 자동 종료, 완료 미집계 |
+
+### 노쇼·연락두절 판정
+- 약속 1시간 전 재확인 안내(갈 수 있어요/못 가요), 30분 전부터 "도착했어요"(위치는 동의 시에만 저장, 운영자만 열람).
+- 연락두절 신호: 약속 2시간 전 ~ 30분 후 사이, 상대의 마지막 메시지 뒤로 내 메시지 2건 이상 무응답.
+- 판정(`noshow_verdict`): 신고자 도착 체크 + 상대 연락두절 → `confirmed` / 상대 도착 체크 있음 또는 상대 반박 → `disputed`(미반영)
+  / 그 외 `pending` → 상대 인정 → `confirmed`, 48시간 무응답 → 신고자 도착 체크 있으면 `confirmed`, 없으면 `presumed`(0.5점).
+- 제재: 최근 90일, 서로 다른 상대 기준 합계 2점 이상 → 약속 제안·확정 제한, 3점 이상 → 새 대화 시작 제한(`DEAL_RESTRICTED`). 운영자가 확정/해제 가능.
+
+### 종료 설문 (`td_deal_surveys`, 방당 사용자 1회)
+- 유형: `normal`(A1·C1, C3의 신고하지 않은 쪽) / `nodeal`(B3~B7) / `abnormal`(C2, C3의 신고한 쪽). `left`(B1 중 약속 전에 직접 나간 사람만: 이유(reason, 선택) + 이유가 "답이 없음"이면 답장 속도(q1) · 매너(q2) · 재거래 의향(q3). 나가기 팝업에서 함께 받고 `exit {survey}` 로 저장, 방이 새 제안으로 다시 열리면 삭제). B1의 상대방·자동 종료, B2·B8·C4·C5는 설문 없음.
+- 기본 3문항 + 조건부 1문항(3~4문항), 1~5점 버튼(기본 3점, 5점이 좋은 쪽), 사유 문항은 단일 선택. 문항 id 는 저장 컬럼(`reason`·`q1`·`q2`·`q3`)과 같고, 직접 고른 점수는 `touched` 비트(q1=1, q2=2, q3=4)로 저장.
+- 조건 로직(`when`, 서버 `TD_Deal_Survey::applies` 와 화면 `deal-survey.js` 가 같은 규칙):
+  - `normal`: 만족도(q1) · 시간 준수(q2) · 설명 일치/매너(q3) + q1 또는 q3 가 2점 이하면 "어떤 점이 아쉬웠나요?"(reason, 선택).
+  - `nodeal`: 사유(reason) + 사유가 안 나옴·연락두절이면 "얼마나 기다리셨나요?"(q1) · 매너(q2) · 재거래 의향(q3).
+  - `abnormal`: 문제(reason) · 정도(q2) · 대응(q3) + 정도가 2점 이하면 재거래 의향(q1).
+- 팝업은 한 번: 취소·문제 신고는 사유와 설문을 한 팝업에서 받아 `POST .../deal` `cancel|report_problem {reason, survey:{answers,touched}}` 한 요청으로 저장한다(딥 응답의 `cancel_survey`·`problem_survey` 가 문항). 상대방은 종료 뒤 방에 들어올 때 자동 팝업 1회, 이후에는 「설문 하기」 버튼으로만 연다.
+- 종료 후 7일까지 응답, 24시간 뒤 대화창 안내 1회. 양쪽 제출 또는 7일 경과 시 공개(`revealed_at`).
+- 프로필 평균 별점에는 `normal`의 Q1 중 직접 고른 응답만 반영된다(C1은 가중치 0.5).
+- REST: `GET|POST /todaydeal/v1/chat-rooms/{id}/survey`. 딜 액션(`POST .../deal`): `cancel{reason}`, `complete`, `complete_confirm`, `complete_dispute`, `checkin{geo?}`, `reconfirm{answer}`, `noshow_respond{answer}`, `report_problem{reason}`, `exit`.
+
+---
+
+## v0.12.0 — 번역 관리 GlotPress 통합
+
+관리자가 관리하는 번역의 보관 장소를 GlotPress 플러그인으로 옮겼다 (`includes/class-td-glotpress.php`, `TD_GlotPress`).
+
+| 번역 | 보관 장소 | 비고 |
+|---|---|---|
+| 화면 문구 사전 (메뉴·버튼·안내) | GlotPress `todaydeal/ui` | 원문 = 화면의 한국어 문구. 숫자 `{0}`…, 자유 문구 `{a}`… |
+| 페이지·글 제목·본문 | GlotPress `todaydeal/pages` | 글마다 원문 2줄, context `post-<id>:title` · `post-<id>:content` |
+| 거래글 내용·SEO | 글 메타 `_todaydeal_i18n` · `_todaydeal_seo_i18n` | 회원 글, 글마다 AI 자동 번역 (GlotPress 대상 아님) |
+| 채팅 | `td_chat_translations` | 실시간 AI 번역 (GlotPress 대상 아님) |
+
+- 번역 세트: 프로젝트마다 `en` · `vi` · `ru` (slug `default`). 사이트는 **현재(current)** 상태의 번역만 쓴다.
+- 원문 설명(comment) 표시: `[js]` = 스크립트가 그리는 문구(브라우저 사전 `ui-i18n.js` 에도 실림), `[auto]` = AI 가 자동 추가(검토 권장).
+- 읽기: `TD_UI_I18n::entries()` → `TD_GlotPress::ui_entries()` (옵션 `todaydeal_gp_ui_cache`, 1시간 캐시, GlotPress 에서 원문·번역이 바뀌면 바로 비움).
+  `TD_Page_I18n::all()` → 글 메타의 상태(hash·at·by·locked·gp) + GlotPress 의 번역문.
+- 쓰기: 관리자 「화면 번역」 저장·AI 자동 채우기 → `TD_GlotPress::ui_save()`, 페이지·글 번역 저장 → `TD_GlotPress::page_put()`.
+  60,000바이트가 넘는 본문은 GlotPress 에 넣지 않고 예전처럼 글 메타에 둔다.
+- GlotPress 화면에서 사람이 페이지·글 번역을 고치면 그 언어는 고정(`locked`, by `glotpress`)되어 AI 가 덮어쓰지 않는다. 글을 지우면 원문은 `-obsolete`.
+- 옮기기: `TD_GlotPress::migrate()` (관리자 「화면 번역」의 "GlotPress 로 옮기기", 여러 번 실행해도 안전). 프로젝트·세트 id 와 옮긴 시각은 옵션 `todaydeal_gp_ids`.
+- 되돌리기: GlotPress 를 끄거나 `todaydeal_gp_ids` 의 `migrated` 를 지우면 `TD_GlotPress::ready()` 가 false → 예전 보관 장소
+  (`languages/ui-i18n.json` + 옵션 `todaydeal_ui_i18n`)를 다시 쓴다. 예전 사전 파일·옵션은 지우지 않는다. 단, 옮긴 페이지·글 번역문은 글 메타에서 빠졌으므로 다시 번역해야 한다.
+
+## v0.13.0 — 사이트 기본 언어 베트남어
+
+- **주소**: 언어 코드 없는 주소가 베트남어(`TD_Lang_URL::BASE = 'vi'`)다. 원문 한국어는 `/ko/`, 영어 `/en/`, 러시아어 `/ru/`. 예전 `/vi/…` 주소는 언어 코드 없는 주소로 301. 글의 원문 언어(`SOURCE = 'ko'`)와 GTranslate 원문 언어(ko)는 그대로다.
+- **검색엔진 기본 노출**: hreflang·사이트맵의 `x-default` 와 `vi` 가 언어 코드 없는 주소를 가리킨다. `<html lang>`·`og:locale`·canonical 은 주소 언어. 색인 대상이 아닌 페이지의 언어 주소 canonical 은 언어 코드 없는 주소.
+- **WordPress 사이트 언어**: `WPLANG = vi`. 화면 요청은 주소 언어의 언어 팩을 쓴다(`locale` 필터: ko_KR · en_US · vi · ru_RU). 관리자·REST·로그인·크론·WP-CLI 는 언어 주소가 아니며 원문(ko)을 다룬다.
+- **방문자 언어**(`assets/js/lang-detect.js`): 언어 코드 없는 주소에 들어온 방문자의 언어(다시 온 방문자는 `td_lang` 쿠키, 처음이면 GTranslate 선택 → 회원 프로필 언어 → 브라우저 언어, 지원 안 하는 언어는 en, 알 수 없으면 vi)가 베트남어가 아니면 그 언어 주소로 옮긴다. 언어별 주소가 없는 페이지(내 계정 등)는 그 주소에서 GTranslate 로 보여 준다. 봇은 옮기지 않는다 — 서버가 준 베트남어 화면을 읽는다.
+- **Rank Math**: 거래글 기본 제목·설명 템플릿을 베트남어 변수(`%td_product_vi%` …)로 저장. `/ko/` 는 원문 변수, `/en/` `/ru/` 는 그 언어 변수로 바뀐다(`TD_SEO_I18n::tpl()`). 포커스 키워드 기본값은 베트남어 상품명(`TD_SEO_I18n::sync_focus_keyword()`, 번역 저장 때 자동, 직접 고친 값은 유지 — 자동 값은 메타 `_todaydeal_auto_focus_kw`). `<meta name="keywords">` 를 내보낸다(상품명 + 도시, 주소 언어. 끄기: 필터 `todaydeal_seo_meta_keywords`).
+- **홈 SEO**: 홈 페이지의 Rank Math 제목·설명·포커스 키워드를 베트남어로 저장. 다른 언어 주소의 홈 값은 `TD_SEO_I18n::HOME`(필터 `todaydeal_seo_home`).
+- **고친 것**: 개인샵 제목 필터가 샵 주소가 아닌 화면(홈)의 제목까지 "딜러 목록 · 개인샵"으로 바꾸던 문제. 샵 제목 문구는 화면 문구 사전으로 번역한다.
+- **주의**: 베트남어 번역이 없는 거래글·사전에 없는 문구가 있는 화면은 예전 `/vi/` 와 같이 서버 원문(한국어) + GTranslate 로 나간다. 검색엔진에 베트남어로 보이려면 번역(관리자 → SEO 번역 → 일괄 번역, Anthropic 연결 필요)이 채워져 있어야 한다.
+
+| ID | 시나리오 | 조건 | 기대 결과 |
+|---|---|---|---|
+| TC-I18N-40 | 기본 주소 | 봇으로 `/`·번역된 거래글 | `<html lang="vi">`, 베트남어 title·description·keywords, og:locale vi_VN, x-default = 언어 코드 없는 주소 |
+| TC-I18N-41 | 예전 주소 | `/vi/…` | 301 → 언어 코드 없는 같은 주소 |
+| TC-I18N-42 | 한국어 방문자 | ko 브라우저로 `/` 첫 방문 | `/ko/` 로 이동, 원문 화면, `td_lang=ko` |
+| TC-I18N-43 | 베트남어 방문자 | vi 브라우저로 `/` | 이동 없음, 베트남어 화면 |
+| TC-I18N-44 | 언어 없는 페이지 | en 방문자가 `/my-account/` | 주소 그대로, GTranslate 영어 |
+| TC-I18N-45 | REST | `/wp-json/todaydeal/v1/…` | 원문(ko) 응답, 언어 코드 없음 |
