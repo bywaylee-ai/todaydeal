@@ -1852,3 +1852,18 @@ WordPress 기본 `wp_postmeta`에는 `post_id`와 `meta_key(191)` 인덱스만 �
 | TC-I18N-43 | 베트남어 방문자 | vi 브라우저로 `/` | 이동 없음, 베트남어 화면 |
 | TC-I18N-44 | 언어 없는 페이지 | en 방문자가 `/my-account/` | 주소 그대로, GTranslate 영어 |
 | TC-I18N-45 | REST | `/wp-json/todaydeal/v1/…` | 원문(ko) 응답, 언어 코드 없음 |
+
+## 거래글 REST 응답 — 앱용 필드 추가 (다음 버전)
+
+앱이 사진 한 장, 판매자 한 명마다 요청을 더 보내지 않도록 거래글 응답에 아래 값을 붙인다 (`includes/class-td-listing-extras.php`, `TD_Listing_Extras`). 기존 필드는 그대로다.
+대상: `GET|POST /listings`, `GET|PUT|PATCH /listings/{id}`, `PATCH /listings/{id}/status`, `GET /users/me/listings`.
+
+| 필드 | 내용 |
+|---|---|
+| `media[]` | `{id, url, thumb_url, width, height}`. `media_ids` 순서, 지워진 사진은 뺀다. `thumb_url` 은 `medium_large`(768px), 없으면 원본 |
+| `items[].media[]` | 멀티 상품의 상품별 사진. 형식은 위와 같다 |
+| `owner` | `{user_id, nickname, rating_average, review_count}`. 회원이 없으면 `null` |
+| `favorite_count`, `is_favorite` | 즐겨찾기 수, 내가 담았는지(로그인하지 않으면 `false`) |
+
+목록은 사진·회원·즐겨찾기·분류를 한 번에 읽는다. 글 수가 늘어도 쿼리 수는 늘지 않아야 한다.
+테스트: `TD_TEST_WP_ROOT=/path/to/wordpress php tests/listings-response-test.php` (테스트용 WordPress 에서만).

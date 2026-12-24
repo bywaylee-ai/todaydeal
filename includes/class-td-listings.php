@@ -603,6 +603,13 @@ class TD_Listings {
 		return self::to_response( $post_id, $viewer_user_id );
 	}
 
+	/** 숨긴 글·작성 중인 글은 소유자와 거래글 관리자만 볼 수 있다(기능정의서 9.1, 9.3). */
+	public static function can_view( $post_id, $viewer_user_id ) {
+		return in_array( get_post_meta( $post_id, TD_Post_Type::META_STATUS, true ), self::PUBLIC_VISIBLE_STATUSES, true )
+			|| ( $viewer_user_id && self::owner_id( $post_id ) === (int) $viewer_user_id )
+			|| current_user_can( 'todaydeal_manage_all_listings' );
+	}
+
 	public static function owner_id( $post_id ) {
 		return (int) get_post_meta( $post_id, TD_Post_Type::META_OWNER, true );
 	}
@@ -696,6 +703,12 @@ class TD_Listings {
 			$type = 'sell';
 		}
 
+		// 비공개 상태로는 거를 수 없다. 내 숨긴 글은 /users/me/listings 로 본다.
+		$status = sanitize_key( $params['status'] ?? 'open' );
+		if ( ! in_array( $status, self::PUBLIC_VISIBLE_STATUSES, true ) && ! current_user_can( 'todaydeal_manage_all_listings' ) ) {
+			return array( array(), null, array() );
+		}
+
 		$limit  = min( 100, max( 1, (int) ( $params['limit'] ?? 20 ) ) );
 		$cursor = max( 0, (int) base64_decode( (string) ( $params['cursor'] ?? '' ) ) );
 
@@ -708,7 +721,6 @@ class TD_Listings {
 		}
 
 		if ( 'all' !== $type ) {
-			$status = sanitize_key( $params['status'] ?? 'open' );
 			$country = isset( $params['country'] ) ? strtoupper( sanitize_text_field( $params['country'] ) ) : '';
 			if ( $country ) {
 				$meta_query[] = array( 'key' => TD_Post_Type::META_FILTER_KEY, 'value' => TD_Post_Type::build_filter_key( $type, $status, $country ) );
@@ -717,7 +729,7 @@ class TD_Listings {
 				$meta_query[] = array( 'key' => TD_Post_Type::META_STATUS, 'value' => $status );
 			}
 		} else {
-			$meta_query[] = array( 'key' => TD_Post_Type::META_STATUS, 'value' => sanitize_key( $params['status'] ?? 'open' ) );
+			$meta_query[] = array( 'key' => TD_Post_Type::META_STATUS, 'value' => $status );
 		}
 
 		if ( ! empty( $params['category'] ) ) {
@@ -803,6 +815,7 @@ class TD_Listings {
 			$page  = array_slice( $items, $cursor, $limit );
 			$more  = ( $cursor + $limit ) < count( $items );
 			$responses = array();
+			_prime_post_caches( array_column( $page, 'id' ) );
 			foreach ( $page as $item ) {
 				$r                 = self::to_response( $item['id'], $viewer_user_id );
 				$r['distance_km']  = round( $item['distance_km'], 2 );
@@ -812,6 +825,8 @@ class TD_Listings {
 			return array( $responses, $next_cursor, $meta );
 		}
 
+		// ID만 조회했으므로 본문·메타·분류를 한 번에 읽어 둔다(글마다 쿼리하지 않도록).
+		_prime_post_caches( $ids );
 		$responses = array_map( fn( $id ) => self::to_response( $id, $viewer_user_id ), $ids );
 		$more      = count( $ids ) === $limit;
 		$next_cursor = $more ? base64_encode( (string) ( $cursor + $limit ) ) : null;
@@ -860,6 +875,7 @@ class TD_Listings {
 		}
 
 		$query = new WP_Query( $args );
+		_prime_post_caches( $query->posts );
 		$items = array_map( fn( $id ) => self::to_response( $id, $user_id ), $query->posts );
 
 		return array( $items, null, array() );

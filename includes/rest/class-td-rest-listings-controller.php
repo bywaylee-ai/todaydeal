@@ -75,7 +75,7 @@ class TD_REST_Listings_Controller {
 
 	public function list_listings( WP_REST_Request $request ) {
 		list( $items, $next_cursor, $meta ) = TD_Listings::query_list( $request->get_query_params(), get_current_user_id() );
-		return TD_Response::list( $items, $next_cursor, $meta );
+		return TD_Response::list( TD_Listing_Extras::add_to_list( $items, get_current_user_id() ), $next_cursor, $meta );
 	}
 
 	public function get_one( WP_REST_Request $request ) {
@@ -83,7 +83,10 @@ class TD_REST_Listings_Controller {
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
-		return TD_Response::success( $result );
+		if ( ! TD_Listings::can_view( (int) $request['id'], get_current_user_id() ) ) {
+			return TD_Response::error( 'LISTING_NOT_FOUND', '거래글을 찾을 수 없습니다.' );
+		}
+		return TD_Response::success( TD_Listing_Extras::add_to_one( $result, get_current_user_id() ) );
 	}
 
 	public function create( WP_REST_Request $request ) {
@@ -96,7 +99,7 @@ class TD_REST_Listings_Controller {
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
-		return TD_Response::success( $result );
+		return TD_Response::success( TD_Listing_Extras::add_to_one( $result, get_current_user_id() ) );
 	}
 
 	public function replace( WP_REST_Request $request ) {
@@ -104,7 +107,7 @@ class TD_REST_Listings_Controller {
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
-		return TD_Response::success( $result );
+		return TD_Response::success( TD_Listing_Extras::add_to_one( $result, get_current_user_id() ) );
 	}
 
 	public function patch( WP_REST_Request $request ) {
@@ -112,7 +115,7 @@ class TD_REST_Listings_Controller {
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
-		return TD_Response::success( $result );
+		return TD_Response::success( TD_Listing_Extras::add_to_one( $result, get_current_user_id() ) );
 	}
 
 	public function change_status( WP_REST_Request $request ) {
@@ -121,7 +124,8 @@ class TD_REST_Listings_Controller {
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
-		return TD_Response::success( $result );
+		// deleted 로 바꾸면 거래글이 아니라 true 가 온다.
+		return TD_Response::success( is_array( $result ) ? TD_Listing_Extras::add_to_one( $result, get_current_user_id() ) : $result );
 	}
 
 	public function delete( WP_REST_Request $request ) {
