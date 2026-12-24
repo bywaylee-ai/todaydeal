@@ -160,6 +160,33 @@ try {
 	check( 'status change: response has media', array( $small_json, $big_json ), api( 'PATCH', "/listings/{$listing}/status", array(), array( 'status' => 'hidden' ) )['media'] ?? null );
 	check( 'status change to deleted still answers true', true, api( 'PATCH', "/listings/{$other}/status", array(), array( 'status' => 'deleted' ) ) );
 
+	// 숨긴 글·작성 중인 글은 소유자와 관리자만 본다(기능정의서 9.1, 9.3).
+	$drafted = make_listing( $seller, array() );
+	wp_update_post( array( 'ID' => $drafted, 'post_status' => 'draft' ) );
+	update_post_meta( $drafted, TD_Post_Type::META_STATUS, 'draft' );
+	$expired = make_listing( $seller, array() );
+	update_post_meta( $expired, TD_Post_Type::META_STATUS, 'expired' );
+	$staff = make_user( 'Staff' );
+	get_userdata( $staff )->add_cap( 'todaydeal_manage_all_listings' );
+	$sees = function ( $user_id, $id ) {
+		wp_set_current_user( $user_id );
+		return isset( api( 'GET', "/listings/{$id}" )['listing_id'] );
+	};
+	$lists_hidden = function ( $user_id, $type ) use ( $listing ) {
+		wp_set_current_user( $user_id );
+		return null !== listing_in( api( 'GET', '/listings', array( 'type' => $type, 'status' => 'hidden' ) ), $listing );
+	};
+	foreach ( array( 'hidden' => $listing, 'draft' => $drafted ) as $status => $id ) {
+		check( "detail: {$status} is not found for a signed-out visitor", false, $sees( 0, $id ) );
+		check( "detail: {$status} is not found for another member", false, $sees( $buyer, $id ) );
+		check( "detail: {$status} is visible to its owner", true, $sees( $seller, $id ) );
+		check( "detail: {$status} is visible to staff", true, $sees( $staff, $id ) );
+	}
+	check( 'detail: expired stays public', true, $sees( 0, $expired ) );
+	check( 'list: status=hidden is empty for a signed-out visitor', false, $lists_hidden( 0, 'sell' ) );
+	check( 'list: status=hidden is empty for type=all too', false, $lists_hidden( $buyer, 'all' ) );
+	check( 'list: status=hidden works for staff', true, $lists_hidden( $staff, 'sell' ) );
+
 	$new_seller = make_user( 'New' );
 	$first      = make_listing( $new_seller, array() );
 	check( 'detail: unrated seller', array( 'user_id' => $new_seller, 'nickname' => 'New', 'rating_average' => null, 'review_count' => 0 ), api( 'GET', "/listings/{$first}" )['owner'] ?? null );

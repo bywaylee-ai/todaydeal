@@ -83,6 +83,9 @@ class TD_REST_Listings_Controller {
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
+		if ( ! TD_Listings::can_view( (int) $request['id'], get_current_user_id() ) ) {
+			return TD_Response::error( 'LISTING_NOT_FOUND', '거래글을 찾을 수 없습니다.' );
+		}
 		return TD_Response::success( TD_Listing_Extras::add_to_one( $result, get_current_user_id() ) );
 	}
 

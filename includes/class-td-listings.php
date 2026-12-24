@@ -603,6 +603,13 @@ class TD_Listings {
 		return self::to_response( $post_id, $viewer_user_id );
 	}
 
+	/** 숨긴 글·작성 중인 글은 소유자와 거래글 관리자만 볼 수 있다(기능정의서 9.1, 9.3). */
+	public static function can_view( $post_id, $viewer_user_id ) {
+		return in_array( get_post_meta( $post_id, TD_Post_Type::META_STATUS, true ), self::PUBLIC_VISIBLE_STATUSES, true )
+			|| ( $viewer_user_id && self::owner_id( $post_id ) === (int) $viewer_user_id )
+			|| current_user_can( 'todaydeal_manage_all_listings' );
+	}
+
 	public static function owner_id( $post_id ) {
 		return (int) get_post_meta( $post_id, TD_Post_Type::META_OWNER, true );
 	}
@@ -696,6 +703,12 @@ class TD_Listings {
 			$type = 'sell';
 		}
 
+		// 비공개 상태로는 거를 수 없다. 내 숨긴 글은 /users/me/listings 로 본다.
+		$status = sanitize_key( $params['status'] ?? 'open' );
+		if ( ! in_array( $status, self::PUBLIC_VISIBLE_STATUSES, true ) && ! current_user_can( 'todaydeal_manage_all_listings' ) ) {
+			return array( array(), null, array() );
+		}
+
 		$limit  = min( 100, max( 1, (int) ( $params['limit'] ?? 20 ) ) );
 		$cursor = max( 0, (int) base64_decode( (string) ( $params['cursor'] ?? '' ) ) );
 
@@ -708,7 +721,6 @@ class TD_Listings {
 		}
 
 		if ( 'all' !== $type ) {
-			$status = sanitize_key( $params['status'] ?? 'open' );
 			$country = isset( $params['country'] ) ? strtoupper( sanitize_text_field( $params['country'] ) ) : '';
 			if ( $country ) {
 				$meta_query[] = array( 'key' => TD_Post_Type::META_FILTER_KEY, 'value' => TD_Post_Type::build_filter_key( $type, $status, $country ) );
@@ -717,7 +729,7 @@ class TD_Listings {
 				$meta_query[] = array( 'key' => TD_Post_Type::META_STATUS, 'value' => $status );
 			}
 		} else {
-			$meta_query[] = array( 'key' => TD_Post_Type::META_STATUS, 'value' => sanitize_key( $params['status'] ?? 'open' ) );
+			$meta_query[] = array( 'key' => TD_Post_Type::META_STATUS, 'value' => $status );
 		}
 
 		if ( ! empty( $params['category'] ) ) {
