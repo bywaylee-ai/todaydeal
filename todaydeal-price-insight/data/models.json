@@ -1,0 +1,22 @@
+[
+  {"id": "iphone-13", "brand": "Apple", "name": "iPhone 13", "tokens": ["iphone", "13"], "query": {"ko": "아이폰13", "vi": "iPhone 13", "en": "iPhone 13"}},
+  {"id": "iphone-14", "brand": "Apple", "name": "iPhone 14", "tokens": ["iphone", "14"], "query": {"ko": "아이폰14", "vi": "iPhone 14", "en": "iPhone 14"}},
+  {"id": "iphone-14-pro-max", "brand": "Apple", "name": "iPhone 14 Pro Max", "tokens": ["iphone", "14", "pro", "max"], "query": {"ko": "아이폰14 프로맥스", "vi": "iPhone 14 Pro Max", "en": "iPhone 14 Pro Max"}},
+  {"id": "iphone-15", "brand": "Apple", "name": "iPhone 15", "tokens": ["iphone", "15"], "query": {"ko": "아이폰15", "vi": "iPhone 15", "en": "iPhone 15"}},
+  {"id": "iphone-15-pro", "brand": "Apple", "name": "iPhone 15 Pro", "tokens": ["iphone", "15", "pro"], "query": {"ko": "아이폰15 프로", "vi": "iPhone 15 Pro", "en": "iPhone 15 Pro"}},
+  {"id": "iphone-15-pro-max", "brand": "Apple", "name": "iPhone 15 Pro Max", "tokens": ["iphone", "15", "pro", "max"], "query": {"ko": "아이폰15 프로맥스", "vi": "iPhone 15 Pro Max", "en": "iPhone 15 Pro Max"}},
+  {"id": "iphone-16", "brand": "Apple", "name": "iPhone 16", "tokens": ["iphone", "16"], "query": {"ko": "아이폰16", "vi": "iPhone 16", "en": "iPhone 16"}},
+  {"id": "iphone-16-pro", "brand": "Apple", "name": "iPhone 16 Pro", "tokens": ["iphone", "16", "pro"], "query": {"ko": "아이폰16 프로", "vi": "iPhone 16 Pro", "en": "iPhone 16 Pro"}},
+  {"id": "iphone-16-pro-max", "brand": "Apple", "name": "iPhone 16 Pro Max", "tokens": ["iphone", "16", "pro", "max"], "query": {"ko": "아이폰16 프로맥스", "vi": "iPhone 16 Pro Max", "en": "iPhone 16 Pro Max"}},
+  {"id": "iphone-17-pro-max", "brand": "Apple", "name": "iPhone 17 Pro Max", "tokens": ["iphone", "17", "pro", "max"], "query": {"ko": "아이폰17 프로맥스", "vi": "iPhone 17 Pro Max", "en": "iPhone 17 Pro Max"}},
+  {"id": "galaxy-s23-ultra", "brand": "Samsung", "name": "Galaxy S23 Ultra", "tokens": ["s", "23", "ultra"], "query": {"ko": "갤럭시 s23 울트라", "vi": "Samsung S23 Ultra", "en": "Galaxy S23 Ultra"}},
+  {"id": "galaxy-s24", "brand": "Samsung", "name": "Galaxy S24", "tokens": ["s", "24"], "query": {"ko": "갤럭시 s24", "vi": "Samsung S24", "en": "Galaxy S24"}},
+  {"id": "galaxy-s24-ultra", "brand": "Samsung", "name": "Galaxy S24 Ultra", "tokens": ["s", "24", "ultra"], "query": {"ko": "갤럭시 s24 울트라", "vi": "Samsung S24 Ultra", "en": "Galaxy S24 Ultra"}},
+  {"id": "galaxy-s25", "brand": "Samsung", "name": "Galaxy S25", "tokens": ["s", "25"], "query": {"ko": "갤럭시 s25", "vi": "Samsung S25", "en": "Galaxy S25"}},
+  {"id": "galaxy-s25-ultra", "brand": "Samsung", "name": "Galaxy S25 Ultra", "tokens": ["s", "25", "ultra"], "query": {"ko": "갤럭시 s25 울트라", "vi": "Samsung S25 Ultra", "en": "Galaxy S25 Ultra"}},
+  {"id": "galaxy-z-flip6", "brand": "Samsung", "name": "Galaxy Z Flip6", "tokens": ["flip", "6"], "query": {"ko": "갤럭시 z플립6", "vi": "Samsung Z Flip6", "en": "Galaxy Z Flip6"}},
+  {"id": "galaxy-z-fold6", "brand": "Samsung", "name": "Galaxy Z Fold6", "tokens": ["fold", "6"], "query": {"ko": "갤럭시 z폴드6", "vi": "Samsung Z Fold6", "en": "Galaxy Z Fold6"}},
+  {"id": "galaxy-a55", "brand": "Samsung", "name": "Galaxy A55", "tokens": ["a", "55"], "query": {"ko": "갤럭시 a55", "vi": "Samsung A55", "en": "Galaxy A55"}},
+  {"id": "redmi-note-13-pro", "brand": "Xiaomi", "name": "Redmi Note 13 Pro", "tokens": ["note", "13", "pro"], "query": {"ko": "레드미 노트13 프로", "vi": "Redmi Note 13 Pro", "en": "Redmi Note 13 Pro"}},
+  {"id": "oppo-reno12", "brand": "OPPO", "name": "OPPO Reno12", "tokens": ["reno", "12"], "query": {"ko": "오포 리노12", "vi": "Oppo Reno12", "en": "OPPO Reno12"}}
+]
